@@ -3104,7 +3104,8 @@ function frame(now){
     wheelSpinners[i].rotation.y+=dt*(0.28+boost);
     if(wheelSpinBoost[i]){wheelSpinBoost[i]=Math.max(0,wheelSpinBoost[i]-dt*1.4);if(wheelSpinBoost[i]>.1)anyBoost=true}
   }
-  if(anyBoost){startWheelMusic();clearTimeout(wheelMusicTimer)}else if(wheelMusicOn&&!wheelMusicTimer)scheduleWheelMusicStop();
+  // 拨动转经筒只加速转动，不再触发《那一天》（音乐仅由绕塔步道触发）
+  if(!anyBoost&&wheelMusicOn&&!wheelMusicTimer)scheduleWheelMusicStop();
   updateMeditation(dt);
   // 每帧检查容器尺寸变化（兜底：覆盖所有旋转/地址栏/分屏场景，不依赖事件）
   var _sw=stageEl.clientWidth||innerWidth,_sh=stageEl.clientHeight||innerHeight;
