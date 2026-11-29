@@ -1899,7 +1899,7 @@ function stopStupaCinematic(){  if(!stupaCinematic)return;
 function updateStupaMusic(dt,walking){
   if(!appReady)return;
   var d=Math.hypot(player.position.x+28,player.position.z+5);
-  var near=d<5.2;
+  var near=d<3.8;   // 须踏上绕塔圆形步道(半径2.3~3.6)才触发《那一天》与风景运镜
   if(near&&!stupaNear){
     stupaNear=true;
     if(!stupaAudio){stupaAudio=new Audio();stupaAudio.loop=true;stupaAudio.volume=0;}
