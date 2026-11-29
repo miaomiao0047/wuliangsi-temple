@@ -1819,8 +1819,9 @@ for(var gi=-2;gi<=2;gi++)hangLantern(gi*1.5,3.9,GATE_Z+.15,(gi+5)%3);
 
 // ===== 山门前绿地 + 下山石阶步道（正对南山，景观向）=====
 (function gateMeadowAndPath(){
-  var meadowMat=new THREE.MeshBasicMaterial({color:'#7c9a63'});
-  var meadowMat2=new THREE.MeshBasicMaterial({color:'#6f8f5b'});
+  // transparent:true 让 batchStaticMeshes 跳过，保持独立 mesh（否则合并后草坪不显示）
+  var meadowMat=new THREE.MeshBasicMaterial({color:'#7c9a63',transparent:true,opacity:1});
+  var meadowMat2=new THREE.MeshBasicMaterial({color:'#6f8f5b',transparent:true,opacity:1});
   // 绿地：山门外两侧（避开中央参道 |x|<5.6），z 22~34 铺草坪（贴地平面，稳定不被埋）
   var patchGeo=new THREE.PlaneGeometry(2.05,1.95);
   for(var side of [-1,1]){
@@ -1843,16 +1844,20 @@ for(var gi=-2;gi<=2;gi++)hangLantern(gi*1.5,3.9,GATE_Z+.15,(gi+5)%3);
     scene.add(tuft);
   }
   // 下山石阶：从山脚平地 z≈36 沿山坡蜿蜒上行到 z≈66（贴山体表面），正对山门
-  var steps=[];
-  for(var i=0;i<40;i++){
-    var prog=i/39;
+  var stepMat=new THREE.MeshBasicMaterial({color:'#c9c3ae',transparent:true,opacity:1}); // 独立渲染不被batch，醒目石色
+  var stepTopMat=new THREE.MeshBasicMaterial({color:'#ded8c4',transparent:true,opacity:1});
+  var stepGeo=new THREE.BoxGeometry(1,1,1);
+  for(var i=0;i<48;i++){
+    var prog=i/47;
     var z=36+prog*30;                          // z 36→66
     var x=Math.sin(prog*Math.PI*1.6)*2.6;       // 轻微蜿蜒
-    var y=surfaceAt(x,z);                       // 贴山体高度
-    var w=3.2-prog*.5;                          // 上行略收窄
-    var step=carvedBox(w,.3,.9,mats.stone,x,y+.14,z,scene,.03);
-    step.castShadow=true;step.receiveShadow=true;
-    carvedBox(w+.1,.06,.92,mats.stoneTop,x,y+.31,z,scene,.02);
+    // 阶梯高度线性上升，明确高出山体表面（surfaceAt 采样点低于渲染网格，会埋住石阶）
+    var y=.6+prog*17;
+    var w=3.2-prog*.6;                          // 上行略收窄
+    var st=new THREE.Mesh(stepGeo,stepMat);
+    st.scale.set(w,.5,.92);st.position.set(x,y,z);st.castShadow=true;scene.add(st);
+    var top=new THREE.Mesh(stepGeo,stepTopMat);
+    top.scale.set(w+.08,.08,.94);top.position.set(x,y+.28,z);scene.add(top);
   }
 })();
 // 地面暖光补灯（夜间氛围）
@@ -2910,7 +2915,7 @@ window.QLY={scene,camera,renderer,player,getMonk:function(){return monkMotion},a
   getSit:function(){var b=monkMotion&&monkMotion.bones;return {blend:+sitBlend.toFixed(2),active:meditationActive,mode:soundMode,hips:b?+b.hips.position.y.toFixed(3):null,thigh:b?+b.thighL.rotation.x.toFixed(2):null,shin:b?+b.shinL.rotation.z.toFixed(2):null}},
   key:function(k,v){if(v===undefined)return walkKeys.has(k);v?walkKeys.add(k):walkKeys.delete(k)},
   getStep:function(){return {acc:footstepAccum,alt:footstepAlt}},tickFoot:tickFootsteps,
-  getSpeed:function(){return speedNow||0},setDist:function(v){distance=v},getDist:function(){return distance},setPitch:function(v){pitch=v},getPitch:function(){return pitch},setFocusH:function(v){cameraFocus.y=player.position.y+v},teleport:function(x,z){player.position.set(x,groundHeight(x,z),z)},getChan:function(){return JSON.parse(JSON.stringify(chanProg))},chanState:function(){return {playing:chanPlaying,ep:chanEp,inHall:inChanHall()}},sutraState:function(){return {playing:sutraPlaying,inPavilion:inPavilion()}},testSutra:function(){sutraPlaying=true},chanTestPlay:function(){chanPlaying=true},nextChan:nextChanEp,getWheelBoost:function(){return wheelSpinBoost.slice()},testWheelHit:function(x,y){pointer.set(x/innerWidth*2-1,-y/innerHeight*2+1);raycaster.setFromCamera(pointer,camera);var h=raycaster.intersectObjects(wheelSpinners,true);var d=raycaster.intersectObject(donation,true);var w=raycaster.intersectObjects(wishLanterns,true);return {wheels:h.length,donation:d.length,wish:w.length}},getWish:function(){return wishRecords},openWish:function(i){openLanternDialog(i)},openTea:function(){openTeaDialog()},getCounts:function(){return practiceCount},canStand:function(x,z){return canStand(x,z)},getStaticMonks:function(){return staticMonks.map(function(m){return {kind:m.kind,bowTimer:+m.bowTimer.toFixed(1),bowing:+m.bowing.toFixed(2),spine:+m.bones.spine.rotation.x.toFixed(2),hips:+m.bones.hips.position.y.toFixed(2)}})},getMonks:function(){return staticMonks.map(function(m){return {kind:m.kind,yaw:+m.group.rotation.y.toFixed(2),x:+m.group.position.x.toFixed(2),z:+m.group.position.z.toFixed(2),phase:+m.motion.phase.toFixed(2)}})}};
+  getSpeed:function(){return speedNow||0},setDist:function(v){distance=v},getDist:function(){return distance},setPitch:function(v){pitch=v},setYaw:function(v){yaw=v},getPitch:function(){return pitch},setFocusH:function(v){cameraFocus.y=player.position.y+v},teleport:function(x,z){player.position.set(x,groundHeight(x,z),z)},getChan:function(){return JSON.parse(JSON.stringify(chanProg))},chanState:function(){return {playing:chanPlaying,ep:chanEp,inHall:inChanHall()}},sutraState:function(){return {playing:sutraPlaying,inPavilion:inPavilion()}},testSutra:function(){sutraPlaying=true},chanTestPlay:function(){chanPlaying=true},nextChan:nextChanEp,getWheelBoost:function(){return wheelSpinBoost.slice()},testWheelHit:function(x,y){pointer.set(x/innerWidth*2-1,-y/innerHeight*2+1);raycaster.setFromCamera(pointer,camera);var h=raycaster.intersectObjects(wheelSpinners,true);var d=raycaster.intersectObject(donation,true);var w=raycaster.intersectObjects(wishLanterns,true);return {wheels:h.length,donation:d.length,wish:w.length}},getWish:function(){return wishRecords},openWish:function(i){openLanternDialog(i)},openTea:function(){openTeaDialog()},getCounts:function(){return practiceCount},canStand:function(x,z){return canStand(x,z)},getStaticMonks:function(){return staticMonks.map(function(m){return {kind:m.kind,bowTimer:+m.bowTimer.toFixed(1),bowing:+m.bowing.toFixed(2),spine:+m.bones.spine.rotation.x.toFixed(2),hips:+m.bones.hips.position.y.toFixed(2)}})},getMonks:function(){return staticMonks.map(function(m){return {kind:m.kind,yaw:+m.group.rotation.y.toFixed(2),x:+m.group.position.x.toFixed(2),z:+m.group.position.z.toFixed(2),phase:+m.motion.phase.toFixed(2)}})}};
 var lastRenderMs=0,_lastSW=0,_lastSH=0;
 
 function frame(now){
