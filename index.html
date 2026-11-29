@@ -1819,15 +1819,17 @@ for(var gi=-2;gi<=2;gi++)hangLantern(gi*1.5,3.9,GATE_Z+.15,(gi+5)%3);
 
 // ===== 山门前绿地 + 下山石阶步道（正对南山，景观向）=====
 (function gateMeadowAndPath(){
-  var meadowMat=material('#7c9a63',{roughness:1});
-  var meadowMat2=material('#6f8f5b',{roughness:1});
-  // 绿地：山门外两侧（避开中央参道 |x|<5.6），z 22~34 铺草坪
+  var meadowMat=new THREE.MeshBasicMaterial({color:'#7c9a63'});
+  var meadowMat2=new THREE.MeshBasicMaterial({color:'#6f8f5b'});
+  // 绿地：山门外两侧（避开中央参道 |x|<5.6），z 22~34 铺草坪（贴地平面，稳定不被埋）
+  var patchGeo=new THREE.PlaneGeometry(2.05,1.95);
   for(var side of [-1,1]){
     for(var iz=0;iz<6;iz++){
       for(var ix=0;ix<4;ix++){
         var gx=side*(6.4+ix*2.05),gz=23.2+iz*1.95;
-        var patch=carvedBox(2.0,.05,1.9,(ix+iz)%2?meadowMat:meadowMat2,gx,.028,gz,scene,.02);
-        patch.castShadow=false;patch.receiveShadow=true;
+        var patch=new THREE.Mesh(patchGeo,(ix+iz)%2?meadowMat:meadowMat2);
+        patch.rotation.x=-Math.PI/2;patch.position.set(gx,.06,gz);
+        patch.receiveShadow=true;scene.add(patch);
       }
     }
   }
@@ -1847,10 +1849,10 @@ for(var gi=-2;gi<=2;gi++)hangLantern(gi*1.5,3.9,GATE_Z+.15,(gi+5)%3);
     var z=36+prog*30;                          // z 36→66
     var x=Math.sin(prog*Math.PI*1.6)*2.6;       // 轻微蜿蜒
     var y=surfaceAt(x,z);                       // 贴山体高度
-    var w=2.5-prog*.5;                          // 上行略收窄
-    var step=carvedBox(w,.22,.82,mats.stone,x,y+.06,z,scene,.03);
+    var w=3.2-prog*.5;                          // 上行略收窄
+    var step=carvedBox(w,.3,.9,mats.stone,x,y+.14,z,scene,.03);
     step.castShadow=true;step.receiveShadow=true;
-    carvedBox(w+.08,.05,.84,mats.stoneTop,x,y+.19,z,scene,.02);
+    carvedBox(w+.1,.06,.92,mats.stoneTop,x,y+.31,z,scene,.02);
   }
 })();
 // 地面暖光补灯（夜间氛围）
