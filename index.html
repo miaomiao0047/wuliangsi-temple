@@ -1888,11 +1888,11 @@ function playStupa(){
     var v=0,iv=setInterval(function(){v=Math.min(.9,v+.07);stupaAudio.volume=v;if(v>=.9)clearInterval(iv)},120);
   }).catch(function(){});
 }
-var stupaCinematic=false,stupaOrbit=null,stupaCineT=0,stupaFocusH=2.5;
+var stupaCinematic=false,stupaOrbit=null,stupaCineT=0,stupaFocusH=2.5,stupaFocusX=0;
 var stupaPass=1,stupaStage='forward',stupaReturnT=0,stupaReturnFrom=null,stupaTotalT=0;
 function stopStupaCinematic(){
   if(!stupaCinematic)return;
-  stupaCinematic=false;gooseActive=false;stupaFocusH=2.5;
+  stupaCinematic=false;gooseActive=false;stupaFocusH=2.5;stupaFocusX=0;
   stupaPass=1;stupaStage='forward';stupaReturnT=0;stupaReturnFrom=null;
   var skyEl=$('stupa-sky');if(skyEl)skyEl.classList.remove('on');
   if(stupaOrbit){yaw=stupaOrbit.yaw;pitch=stupaOrbit.pitch;distance=stupaOrbit.distance;stupaOrbit=null}
@@ -1929,8 +1929,12 @@ function updateStupaMusic(dt,walking){
     stupaCineT+=dt;stupaTotalT+=dt;
     var t=stupaCineT;
     var ease=a=>{a=Math.max(0,Math.min(1,a));return a*a*(3-2*a)};
-    var A=34,B=30,C=30,TOTAL=A+B+C;
-    var d1=9.2,d2=22,d3=12, p1=1.05,p2=0.55,p3=1.95, h1=2.5,h2=2.5,h3=8.5;
+    // 四段运镜：从下(地面近景)→渐远→中(寺院全景定格)→上(仰望天空)
+    var A=34,B=24,C=28,D=30,TOTAL=A+B+C+D;
+    var d1=9.2,d2=26,d3=34,d4=12;              // 近景 → 中景 → 全寺远景 → 仰望
+    var p1=1.05,p2=.72,p3=.62,p4=1.95;          // 平视 → 上升俯瞰 → 全寺高位 → 仰望
+    var h1=2.5,h2=2.5,h3=2.5,h4=8.5;            // 焦点高度：仰望时抬高避免穿地
+    var x1=0,x2=0,x3=13,x4=0;                   // 焦点横移：全景时视线移向寺院主体
     // yaw 全程单向累加，两遍之间不回头、不拼接
     yaw=stupaOrbit.yaw+stupaTotalT*.07;
     var skyOn=false;
@@ -1938,31 +1942,32 @@ function updateStupaMusic(dt,walking){
       // 连贯返回主人视角：从当前状态平滑插值回近景平视（约12秒）
       stupaReturnT+=dt;
       var rk=ease(stupaReturnT/12),f=stupaReturnFrom;
-      distance=f.d+(d1-f.d)*rk;pitch=f.p+(p1-f.p)*rk;stupaFocusH=f.h+(h1-f.h)*rk;
+      distance=f.d+(d1-f.d)*rk;pitch=f.p+(p1-f.p)*rk;stupaFocusH=f.h+(h1-f.h)*rk;stupaFocusX=f.x+(x1-f.x)*rk;
       if(stupaReturnT>=12){                    // 回程结束，开始第二遍
         stupaPass=2;stupaStage='forward';stupaCineT=0;t=0;
       }
     }else if(stupaStage==='forward'){
-      if(t<A){distance=d1;pitch=p1;stupaFocusH=h1;}                       // ①地面近景环顾
-      else if(t<A+B){var k=ease((t-A)/B);distance=d1+(d2-d1)*k;pitch=p1+(p2-p1)*k;stupaFocusH=h1+(h2-h1)*k;}  // ②渐远全寺
-      else{var k2=ease((t-A-B)/C);distance=d2+(d3-d2)*k2;pitch=p2+(p3-p2)*k2;stupaFocusH=h2+(h3-h2)*k2;}      // ③仰望天空
+      if(t<A){distance=d1;pitch=p1;stupaFocusH=h1;stupaFocusX=x1;}                       // ①地面近景（下）
+      else if(t<A+B){var k=ease((t-A)/B);distance=d1+(d2-d1)*k;pitch=p1+(p2-p1)*k;stupaFocusH=h1+(h2-h1)*k;stupaFocusX=x1+(x2-x1)*k;}  // ②渐远上升
+      else if(t<A+B+C){var k1=ease((t-A-B)/C);distance=d2+(d3-d2)*k1;pitch=p2+(p3-p2)*k1;stupaFocusH=h2+(h3-h2)*k1;stupaFocusX=x2+(x3-x2)*k1;}  // ③寺院全景（中）
+      else{var k2=ease((t-A-B-C)/D);distance=d3+(d4-d3)*k2;pitch=p3+(p4-p3)*k2;stupaFocusH=h3+(h4-h3)*k2;stupaFocusX=x3+(x4-x3)*k2;}  // ④仰望天空（上）
       // 第二遍走完 → 彻底结束，定格仰望（不再循环）
       if(t>TOTAL){
         var br=t-TOTAL;
-        distance=d3+Math.sin(br*.3)*.35;pitch=p3+Math.sin(br*.22)*.018;
+        distance=d4+Math.sin(br*.3)*.35;pitch=p4+Math.sin(br*.22)*.018;
         if(stupaPass===2)stupaStage='done';
       }
-      skyOn=(t>=A+B-1);
+      skyOn=(t>=A+B+C-1);   // 进入仰望阶段才浮现云雾意境
       // 第一遍走完 + 歌曲进入后半段 → 触发连贯返回主人视角
       if(stupaPass===1&&t>=TOTAL&&stupaAudio&&!stupaAudio.paused&&stupaAudio.duration
          &&stupaAudio.currentTime/stupaAudio.duration>=.5){
         stupaStage='return';stupaReturnT=0;
-        stupaReturnFrom={d:distance,p:pitch,h:stupaFocusH};
+        stupaReturnFrom={d:distance,p:pitch,h:stupaFocusH,x:stupaFocusX};
         skyOn=false;
       }
     }else{                                       // done：第二遍结束，定格天空轻呼吸
       var br2=stupaTotalT;
-      distance=d3+Math.sin(br2*.3)*.35;pitch=p3+Math.sin(br2*.22)*.018;
+      distance=d4+Math.sin(br2*.3)*.35;pitch=p4+Math.sin(br2*.22)*.018;
       skyOn=true;
     }
     gooseActive=skyOn;
@@ -2989,7 +2994,7 @@ function frame(now){
   updateSmoke(dt);
   updatePracticeProps();
   if(action==='greet'&&elapsed-actionStart>3.4)action=null;
-  desiredFocus.copy(player.position).add(new THREE.Vector3(0,stupaCinematic?stupaFocusH:FOCUS_H,0));cameraFocus.lerp(desiredFocus,1-Math.exp(-dt*12));   // 移动端焦点紧跟人物
+  desiredFocus.copy(player.position).add(new THREE.Vector3(stupaCinematic?stupaFocusX:0,stupaCinematic?stupaFocusH:FOCUS_H,0));cameraFocus.lerp(desiredFocus,1-Math.exp(-dt*12));   // 移动端焦点紧跟人物；绕塔全景时横移看向寺院
   // 相机避障：射线检测真实建筑，遇高墙/建筑才拉近，保证缩放不穿墙、始终能看到自己
   var camSX=Math.sin(yaw),camSZ=Math.cos(yaw),camSafe=distance;
   if(!stupaCinematic&&(frameCount%2===0)){
