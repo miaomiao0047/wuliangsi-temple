@@ -1888,14 +1888,13 @@ function playStupa(){
     var v=0,iv=setInterval(function(){v=Math.min(.9,v+.07);stupaAudio.volume=v;if(v>=.9)clearInterval(iv)},120);
   }).catch(function(){});
 }
-var stupaCinematic=false,stupaOrbit=null,stupaCineT=0,stupaFocusH=2.5,stupaFocusX=0;
+var stupaCinematic=false,stupaOrbit=null,stupaCineT=0,stupaFocusH=2.5,stupaFocusX=0,stupaFocusZ=0;
 var stupaPass=1,stupaStage='forward',stupaReturnT=0,stupaReturnFrom=null,stupaTotalT=0;
-function stopStupaCinematic(){
-  if(!stupaCinematic)return;
-  stupaCinematic=false;gooseActive=false;stupaFocusH=2.5;stupaFocusX=0;
+function stopStupaCinematic(){  if(!stupaCinematic)return;
+  stupaCinematic=false;gooseActive=false;stupaFocusH=2.5;stupaFocusX=0;stupaFocusZ=0;
   stupaPass=1;stupaStage='forward';stupaReturnT=0;stupaReturnFrom=null;
   var skyEl=$('stupa-sky');if(skyEl)skyEl.classList.remove('on');
-  if(stupaOrbit){yaw=stupaOrbit.yaw;pitch=stupaOrbit.pitch;distance=stupaOrbit.distance;stupaOrbit=null}
+  if(stupaOrbit){yaw=stupaOrbit.yaw;pitch=stupaOrbit.pitch;distance=stupaOrbit.distance;camSafeDist=distance;stupaOrbit=null}
 }
 function updateStupaMusic(dt,walking){
   if(!appReady)return;
@@ -1931,10 +1930,11 @@ function updateStupaMusic(dt,walking){
     var ease=a=>{a=Math.max(0,Math.min(1,a));return a*a*(3-2*a)};
     // 四段运镜：从下(地面近景)→渐远→中(寺院全景定格)→上(仰望天空)
     var A=34,B=24,C=28,D=30,TOTAL=A+B+C+D;
-    var d1=9.2,d2=26,d3=34,d4=12;              // 近景 → 中景 → 全寺远景 → 仰望
-    var p1=1.05,p2=.72,p3=.62,p4=1.95;          // 平视 → 上升俯瞰 → 全寺高位 → 仰望
-    var h1=2.5,h2=2.5,h3=2.5,h4=8.5;            // 焦点高度：仰望时抬高避免穿地
-    var x1=0,x2=0,x3=13,x4=0;                   // 焦点横移：全景时视线移向寺院主体
+    var d1=9.2,d2=26,d3=62,d4=12;              // 近景 → 中景 → 全寺高空俯瞰 → 仰望
+    var p1=1.05,p2=.72,p3=.04,p4=1.95;          // 平视 → 上升俯瞰 → 近乎垂直俯瞰全寺 → 仰望
+    var h1=2.5,h2=2.5,h3=6,h4=8.5;              // 焦点高度：全景/仰望时抬高
+    // 全景：焦点移到寺院南部空地正上方，62米垂直俯瞰，覆盖大殿/听禅堂/长廊/佛塔全寺
+    var x1=0,x2=0,x3=18,x4=0, z1=0,z2=0,z3=19,z4=0;
     // yaw 全程单向累加，两遍之间不回头、不拼接
     yaw=stupaOrbit.yaw+stupaTotalT*.07;
     var skyOn=false;
@@ -1942,15 +1942,15 @@ function updateStupaMusic(dt,walking){
       // 连贯返回主人视角：从当前状态平滑插值回近景平视（约12秒）
       stupaReturnT+=dt;
       var rk=ease(stupaReturnT/12),f=stupaReturnFrom;
-      distance=f.d+(d1-f.d)*rk;pitch=f.p+(p1-f.p)*rk;stupaFocusH=f.h+(h1-f.h)*rk;stupaFocusX=f.x+(x1-f.x)*rk;
+      distance=f.d+(d1-f.d)*rk;pitch=f.p+(p1-f.p)*rk;stupaFocusH=f.h+(h1-f.h)*rk;stupaFocusX=f.x+(x1-f.x)*rk;stupaFocusZ=f.z+(z1-f.z)*rk;
       if(stupaReturnT>=12){                    // 回程结束，开始第二遍
         stupaPass=2;stupaStage='forward';stupaCineT=0;t=0;
       }
     }else if(stupaStage==='forward'){
-      if(t<A){distance=d1;pitch=p1;stupaFocusH=h1;stupaFocusX=x1;}                       // ①地面近景（下）
-      else if(t<A+B){var k=ease((t-A)/B);distance=d1+(d2-d1)*k;pitch=p1+(p2-p1)*k;stupaFocusH=h1+(h2-h1)*k;stupaFocusX=x1+(x2-x1)*k;}  // ②渐远上升
-      else if(t<A+B+C){var k1=ease((t-A-B)/C);distance=d2+(d3-d2)*k1;pitch=p2+(p3-p2)*k1;stupaFocusH=h2+(h3-h2)*k1;stupaFocusX=x2+(x3-x2)*k1;}  // ③寺院全景（中）
-      else{var k2=ease((t-A-B-C)/D);distance=d3+(d4-d3)*k2;pitch=p3+(p4-p3)*k2;stupaFocusH=h3+(h4-h3)*k2;stupaFocusX=x3+(x4-x3)*k2;}  // ④仰望天空（上）
+      if(t<A){distance=d1;pitch=p1;stupaFocusH=h1;stupaFocusX=x1;stupaFocusZ=z1;}                       // ①地面近景（下）
+      else if(t<A+B){var k=ease((t-A)/B);distance=d1+(d2-d1)*k;pitch=p1+(p2-p1)*k;stupaFocusH=h1+(h2-h1)*k;stupaFocusX=x1+(x2-x1)*k;stupaFocusZ=z1+(z2-z1)*k;}  // ②渐远上升
+      else if(t<A+B+C){var k1=ease((t-A-B)/C);distance=d2+(d3-d2)*k1;pitch=p2+(p3-p2)*k1;stupaFocusH=h2+(h3-h2)*k1;stupaFocusX=x2+(x3-x2)*k1;stupaFocusZ=z2+(z3-z2)*k1;}  // ③寺院全景（中）
+      else{var k2=ease((t-A-B-C)/D);distance=d3+(d4-d3)*k2;pitch=p3+(p4-p3)*k2;stupaFocusH=h3+(h4-h3)*k2;stupaFocusX=x3+(x4-x3)*k2;stupaFocusZ=z3+(z4-z3)*k2;}  // ④仰望天空（上）
       // 第二遍走完 → 彻底结束，定格仰望（不再循环）
       if(t>TOTAL){
         var br=t-TOTAL;
@@ -1962,7 +1962,7 @@ function updateStupaMusic(dt,walking){
       if(stupaPass===1&&t>=TOTAL&&stupaAudio&&!stupaAudio.paused&&stupaAudio.duration
          &&stupaAudio.currentTime/stupaAudio.duration>=.5){
         stupaStage='return';stupaReturnT=0;
-        stupaReturnFrom={d:distance,p:pitch,h:stupaFocusH,x:stupaFocusX};
+        stupaReturnFrom={d:distance,p:pitch,h:stupaFocusH,x:stupaFocusX,z:stupaFocusZ};
         skyOn=false;
       }
     }else{                                       // done：第二遍结束，定格天空轻呼吸
@@ -2721,7 +2721,7 @@ const cameraFocus=new THREE.Vector3(0,FOCUS_H,28),desiredFocus=cameraFocus.clone
 const pointer=new THREE.Vector2(),raycaster=new THREE.Raycaster(),groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),-.04);
 // 相机避障：只对建筑/墙做射线检测（排除地面、落叶、植被、鸟、粒子等动态/低矮物）
 const camDir=new THREE.Vector3(),camRay=new THREE.Raycaster();
-let camSafeDist=17,frameCount=0,_camOcc=null;
+var camSafeDist=17,frameCount=0,_camOcc=null;   // var 提升，供 stopStupaCinematic/updateStupaMusic 提前引用
 function camOccluders(){
   if(_camOcc)return _camOcc;
   var skip=new Set([ground,floating,fallen,grassBlades,bridgePeg,birdBody,birdWingL,birdWingR,player,targetMarker]);
@@ -2994,7 +2994,7 @@ function frame(now){
   updateSmoke(dt);
   updatePracticeProps();
   if(action==='greet'&&elapsed-actionStart>3.4)action=null;
-  desiredFocus.copy(player.position).add(new THREE.Vector3(stupaCinematic?stupaFocusX:0,stupaCinematic?stupaFocusH:FOCUS_H,0));cameraFocus.lerp(desiredFocus,1-Math.exp(-dt*12));   // 移动端焦点紧跟人物；绕塔全景时横移看向寺院
+  desiredFocus.copy(player.position).add(new THREE.Vector3(stupaCinematic?stupaFocusX:0,stupaCinematic?stupaFocusH:FOCUS_H,stupaCinematic?stupaFocusZ:0));cameraFocus.lerp(desiredFocus,1-Math.exp(-dt*12));   // 移动端焦点紧跟人物；绕塔全景时移向寺院上空
   // 相机避障：射线检测真实建筑，遇高墙/建筑才拉近，保证缩放不穿墙、始终能看到自己
   var camSX=Math.sin(yaw),camSZ=Math.cos(yaw),camSafe=distance;
   if(!stupaCinematic&&(frameCount%2===0)){
@@ -3006,7 +3006,7 @@ function frame(now){
     // 平滑过渡：拉近略快(防穿墙)、推远更慢(防忽大忽小)，消除距离突变
     camSafeDist+= (target<camSafeDist?.22:.08)*(target-camSafeDist);
   }
-  camSafe=Math.min(distance,camSafeDist);
+  camSafe=stupaCinematic?distance:Math.min(distance,camSafeDist);   // 环绕运镜不受避障距离限制
   var camY=cameraFocus.y+Math.cos(pitch)*camSafe;
   var minY=groundHeight(player.position.x+camSX*Math.sin(pitch)*camSafe,player.position.z+camSZ*Math.sin(pitch)*camSafe)+.6;
   if(camY<minY)camY=minY;   // 仰视时相机不穿地
