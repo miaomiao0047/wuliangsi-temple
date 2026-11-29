@@ -2277,7 +2277,7 @@ function playChanTalk(){
   if(!chanAudio){chanAudio=new Audio('');chanAudio.volume=.7}
   if(chanPlaying){chanAudio.pause();chanPlaying=false;toast('听禅已暂停。');return}
   chanEp=Math.min(chanProg.unlocked,Math.max(CHAN_FIRST,chanEp));
-  var src=assetURL('./assets/audio/chan/'+String(chanEp).padStart(2,'0')+'.mp3');
+  var src=assetURL('./assets/audio/chan/'+String(chanEp+1).padStart(2,'0')+'.mp3');   // 显示序号n → 文件(n+1).mp3：内容仍是原第2~18集
   chanAudio.src=src;chanAudio.loop=false;
   // 首集(第2集)跳过开头自我介绍，从正式内容开始
   chanAudio.play().then(function(){
@@ -2317,7 +2317,7 @@ function playChanEp(n){
   if(chanPlaying){chanAudio.pause();chanPlaying=false}
   chanEp=n;
   if(!chanAudio){chanAudio=new Audio('');chanAudio.volume=.7}
-  var src=assetURL('./assets/audio/chan/'+String(n).padStart(2,'0')+'.mp3');
+  var src=assetURL('./assets/audio/chan/'+String(n+1).padStart(2,'0')+'.mp3');   // 显示序号n → 文件(n+1).mp3
   chanAudio.src=src;chanAudio.loop=false;
   chanAudio.play().then(function(){
     if(n===CHAN_FIRST){try{chanAudio.currentTime=21.5}catch(e){}}   // 首集跳过开头介绍
