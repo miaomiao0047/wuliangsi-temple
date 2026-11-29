@@ -148,6 +148,16 @@ Required attribution is included in the website's audio settings and in this sou
 .sky-geese{position:absolute;top:6%;left:50%;width:min(360px,52vw);opacity:.88;animation:geeseFly 26s linear infinite}
 @keyframes geeseFly{0%{transform:translate(-50%,60px) scale(1.05);opacity:0}12%{opacity:.9}75%{opacity:.85}100%{transform:translate(70%,-90px) scale(.28);opacity:0}}
 .sky-verse{position:absolute;top:19%;left:0;right:0;text-align:center;font-family:"STKaiti","KaiTi",serif;font-size:16px;letter-spacing:4px;line-height:2;color:#f7f3e4;text-shadow:0 1px 10px #3d4a3a99;margin:0;opacity:.95}
+/* 听禅选集面板 */
+.chan-panel{width:310px;max-width:calc(100vw - 32px)}
+.chan-panel h2{margin-bottom:15px}
+.chan-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0 16px}
+.chan-grid button{position:relative;aspect-ratio:1;border-radius:10px;background:#eef0e4;color:#6e7a5e;font-family:Georgia,serif;font-size:15px;transition:background .2s,transform .15s}
+.chan-grid button:hover:not(:disabled){background:#dfe6d0;transform:translateY(-2px)}
+.chan-grid button.playing{background:#8c9878;color:#fffef2}
+.chan-grid button.locked{opacity:.42;background:#dedfd6;cursor:default}
+.chan-grid button.locked::after{content:"🔒";position:absolute;right:2px;bottom:1px;font-size:9px}
+.chan-panel .practice-hint{font-size:10px;color:#8f987d;line-height:1.7;margin:0 0 8px}
 @media(max-width:700px){.sky-geese{width:62vw}.sky-verse{font-size:12px;letter-spacing:2px;top:16%}}
 /* 移动端底部功能栏：全透明 + 六按钮对称均分 */
 @media(max-width:700px){
@@ -258,6 +268,13 @@ Required attribution is included in the website's audio settings and in this sou
         <p class="practice-count"><span id="wood-count">0</span><small>转经筒</small></p><p class="practice-hint">轻点经筒，或按空格键</p><button id="auto-wood" class="text-button" aria-pressed="false">开启自动转动</button>
       </div>
       <div id="beads-practice" hidden><p class="eyebrow">一珠一息</p><h2>捻一珠，收一心</h2><button class="bead-ring" id="beads-turn" aria-label="拨动一颗念珠"><span class="bead-center">念</span></button><p class="practice-count"><span id="beads-count">0</span><small>颗佛珠</small></p><p class="practice-hint">轻点佛珠，随呼吸慢慢捻动</p></div>
+    </section>
+    <section id="chan-panel" class="practice-panel chan-panel paper" aria-label="听禅选集" hidden>
+      <button class="close-button" id="chan-panel-close" aria-label="关闭听禅"><svg><use href="#i-close"/></svg></button>
+      <p class="eyebrow">听经开示</p><h2>听禅 · 十七集</h2>
+      <div id="chan-grid" class="chan-grid"></div>
+      <p class="practice-hint" id="chan-hint">在听禅堂内点选已解锁的集数</p>
+      <button class="text-button" id="chan-next">大殿合掌三次 · 解锁下一集</button>
     </section>
     <section class="meditation" id="meditation" hidden aria-label="静坐呼吸"><button id="meditation-close" class="close-button glass" aria-label="结束静坐"><svg><use href="#i-close"/></svg></button><p class="eyebrow">此刻，只需呼吸</p><div class="breathing-ring"><span id="breathing-text">慢慢吸气</span></div><p id="meditation-time">03:00</p><button class="text-button" id="meditation-end">结束静坐</button></section>
     <section id="tea-dialog" class="paper wish-dialog" hidden>
@@ -2230,10 +2247,12 @@ for(var st=0;st<3;st++){
   var sy=.10+st*.22;
   carvedBox(3.0,.20,.88,mats.stone,CHAN_STAIRS.x,sy/2+.02,sz,scene,.03);
 }
-// ===== 听禅第2~18集（共17集，第2集起）：仅听禅堂内可用，首集开放，下一集需间隔4小时或大殿合掌3次 =====
-var CHAN_FIRST=2,CHAN_LAST=18,CHAN_TOTAL=CHAN_LAST-CHAN_FIRST+1,CHAN_GAP=4*60*60*1000;
+// ===== 听禅第1~17集（共17集）：仅听禅堂内可用，首集开放，下一集需间隔4小时或大殿合掌3次 =====
+var CHAN_FIRST=1,CHAN_LAST=17,CHAN_TOTAL=CHAN_LAST-CHAN_FIRST+1,CHAN_GAP=4*60*60*1000;
 var chanProg=storage.get('chanProg',null);
-if(!chanProg||typeof chanProg.unlocked!=='number')chanProg={unlocked:CHAN_FIRST,last:Date.now(),bow:0};
+if(!chanProg||typeof chanProg.unlocked!=='number')chanProg={unlocked:CHAN_FIRST,last:Date.now(),bow:0,scheme:1};
+// 旧存档是第2~18集方案，迁移到1~17（集数整体前移一位）
+if(chanProg.scheme!==1){chanProg.unlocked=(chanProg.unlocked||2)-1;chanProg.scheme=1;}
 chanProg.unlocked=Math.max(CHAN_FIRST,Math.min(CHAN_LAST,chanProg.unlocked||CHAN_FIRST));
 function saveChanProg(){storage.set('chanProg',chanProg)}
 function inChanHall(){return Math.abs(player.position.x+22)<3.6&&player.position.z>1.2&&player.position.z<6.8}
@@ -2263,7 +2282,7 @@ function playChanTalk(){
   // 首集(第2集)跳过开头自我介绍，从正式内容开始
   chanAudio.play().then(function(){
     if(chanEp===CHAN_FIRST){try{chanAudio.currentTime=21.5}catch(e){}}
-    chanPlaying=true;toast('听禅 · 第'+chanEp+'集 · '+chanStatus()+' · 按8听下一集')
+    chanPlaying=true;toast('听禅 · 第'+chanEp+'集 · '+chanStatus()+' · 点听禅按钮可选集')
   })
     .catch(function(){toast('第'+chanEp+'集音频未找到。')});
 }
@@ -2274,6 +2293,50 @@ function nextChanEp(){
   chanUnlockNext();chanEp=chanProg.unlocked;
   if(chanPlaying){chanAudio.pause();chanPlaying=false}
   playChanTalk();toast('已解锁第'+chanEp+'集 · '+chanStatus());
+}
+// 听禅选集面板：1~17集，首集开放，其余按解锁状态显示锁
+function renderChanGrid(){
+  var grid=$('chan-grid');if(!grid)return;
+  grid.innerHTML='';
+  for(var ep=CHAN_FIRST;ep<=CHAN_LAST;ep++){
+    (function(n){
+      var b=document.createElement('button');
+      b.textContent=String(n).padStart(2,'0');
+      b.dataset.ep=n;
+      if(n>chanProg.unlocked){b.classList.add('locked');b.disabled=true;b.setAttribute('aria-label','第'+n+'集 未解锁');}
+      else{b.setAttribute('aria-label','播放第'+n+'集');b.addEventListener('click',function(){playChanEp(n)})}
+      if(n===chanEp&&chanPlaying)b.classList.add('playing');
+      grid.appendChild(b);
+    })(ep);
+  }
+  var hint=$('chan-hint');if(hint)hint.textContent=inChanHall()?('已解锁 '+chanProg.unlocked+' / '+CHAN_TOTAL+' 集 · '+chanStatus()):'请走进听禅堂再点选集数';
+}
+function playChanEp(n){
+  if(!inChanHall()){toast('听禅请在听禅堂内 · 走到堂中再点。');return}
+  if(n>chanProg.unlocked){toast('这一集还未解锁 · '+chanStatus());return}
+  if(chanPlaying){chanAudio.pause();chanPlaying=false}
+  chanEp=n;
+  if(!chanAudio){chanAudio=new Audio('');chanAudio.volume=.7}
+  var src=assetURL('./assets/audio/chan/'+String(n).padStart(2,'0')+'.mp3');
+  chanAudio.src=src;chanAudio.loop=false;
+  chanAudio.play().then(function(){
+    if(n===CHAN_FIRST){try{chanAudio.currentTime=21.5}catch(e){}}   // 首集跳过开头介绍
+    chanPlaying=true;renderChanGrid();toast('听禅 · 第'+n+'集');
+  }).catch(function(){toast('第'+n+'集音频未找到。')});
+}
+function openChanPanel(){
+  if(!inChanHall()){toast('听禅请在听禅堂内 · 走到堂中再点。');return}
+  renderChanGrid();
+  var p=$('chan-panel');if(p)p.hidden=false;
+}
+function closeChanPanel(){var p=$('chan-panel');if(p)p.hidden=true}
+// 满足条件自动解锁下一集（时间到 / 大殿合掌3次）
+function autoUnlockChan(){
+  if(chanProg.unlocked>=CHAN_LAST)return;
+  if(!chanUnlockReady())return;
+  chanUnlockNext();
+  toast('已自动解锁 · 第'+chanProg.unlocked+'集 · '+chanStatus());
+  if(!$('chan-panel').hidden)renderChanGrid();
 }
 // ===== 凉亭听经：戴耳机听般若波罗蜜多心经 =====
 var sutraAudio=null,sutraPlaying=false;
@@ -2949,6 +3012,8 @@ function frame(now){
   // 自动上香（走位+三拜）：独立于弹窗与键盘限制
   updateAutoIncense(dt);
   updateStupaMusic(dt,walking);
+  // 每5秒检查听禅集数是否因时间到达而自动解锁
+  if((frameCount%300)===0)autoUnlockChan();
   updateGooseFlock(dt);
   if(!seatedBench)player.position.y=THREE.MathUtils.lerp(player.position.y,groundHeight(player.position.x,player.position.z),Math.min(1,dt*10));
   // 离开听禅堂自动停止音频
@@ -3175,17 +3240,19 @@ $('tea-send').addEventListener('click',function(){
 });
 document.querySelector('[data-close-tea]').addEventListener('click',closeTeaDialog);
 // 茶歇按钮已移除
-$('chan-button').addEventListener('click',function(e){if(e.shiftKey)nextChanEp();else playChanTalk()});
+$('chan-button').addEventListener('click',function(e){if(e.shiftKey)nextChanEp();else openChanPanel()});
 $('sutra-button')?.addEventListener('click',toggleHeadphone);
 
 $('incense-button').addEventListener('click',offerIncense);
 // 初始化天空天体：默认晨，显示太阳
 makeCelestials();sunDisc.visible=true;moonDisc.visible=false;
 $('time-button').addEventListener('click',function(){applyTime(timeIndex+1)});
+$('chan-panel-close').addEventListener('click',closeChanPanel);
+$('chan-next').addEventListener('click',function(){nextChanEp();renderChanGrid()});
 
 function greet(){bumpCount('greet');if(meditationActive)stopMeditation(false);moveTarget=null;action='greet';actionStart=elapsed;monkMotion?.greet();updateBow(false);$('greet-button').classList.remove('pulse');void $('greet-button').offsetWidth;$('greet-button').classList.add('pulse');toast('合掌行礼。愿你今日，平安自在。');bell();}
 function updateBow(active){if($('bow-button').getAttribute('aria-pressed')!==String(active))$('bow-button').setAttribute('aria-pressed',String(active));}
-function bow(){if(meditationActive)stopMeditation(false);moveTarget=null;if(action==='bow'){action=null;updateBow(false);toast('起身，心中仍有清净。');}else{bumpCount('bow');if(inMainHall()&&chanProg.unlocked<CHAN_LAST){chanProg.bow++;saveChanProg();}action='bow';actionStart=elapsed;updateBow(true);toast('跪拜。一磕头，放下心中纷扰。');if(soundEnabled&&effectsEnabled){ensureAudio();templeAudio.deepBell();}}}
+function bow(){if(meditationActive)stopMeditation(false);moveTarget=null;if(action==='bow'){action=null;updateBow(false);toast('起身，心中仍有清净。');}else{bumpCount('bow');if(inMainHall()&&chanProg.unlocked<CHAN_LAST){chanProg.bow++;saveChanProg();autoUnlockChan();}action='bow';actionStart=elapsed;updateBow(true);toast('跪拜。一磕头，放下心中纷扰。');if(soundEnabled&&effectsEnabled){ensureAudio();templeAudio.deepBell();}}}
 $('greet-button').addEventListener('click',greet);$('bow-button').addEventListener('click',bow);
 let practice=null,autoWoodTimer;
 let woodCount=storage.get('woodCount',0),beadsCount=storage.get('beadsCount',0),beadRotation=0;
