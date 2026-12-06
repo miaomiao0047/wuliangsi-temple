@@ -3449,7 +3449,7 @@ function playSutraAudio(){
       });
   }
   if(sutraBlobURL){start(sutraBlobURL);return}
-  if(location.protocol==='file:'){start('./assets/audio/temple-chant.mp3');return}
+  if(location.protocol==='file:'){start('./assets/audio/heart-sutra.m4a');return}
   // 用 fetch 带 sharecode 取音频数据，转成 blob 播放（绕过 Audio 路径被拦截/缓存的问题）
   fetch(assetURL('./assets/audio/heart-sutra.m4a')).then(function(r){
     if(!r.ok)throw new Error('HTTP '+r.status);
