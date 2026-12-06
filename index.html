@@ -546,7 +546,7 @@ const rand = (a, b) => a + random() * (b - a);
 const clamp = THREE.MathUtils.clamp;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const scene = new THREE.Scene();
-const walkBounds = {x:34,z:70};  // 扩到门外，供访客在头道门外集结
+const walkBounds = {x:34,z:76};  // 扩到门外，供访客在头道门外集结
 scene.background = new THREE.Color('#9fd4f5');
 scene.fog = new THREE.Fog('#cfe6f5', 80, 220);
 const camera = new THREE.PerspectiveCamera(53, innerWidth / innerHeight, .24, 400);
