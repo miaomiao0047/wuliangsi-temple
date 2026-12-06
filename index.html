@@ -734,7 +734,7 @@ const courtyardTrees=[[-16.2,-3,1.1],[16,18,1.15],[23.5,-25,1.2],[-7.2,20.6,.7],
 const gardenTrees=[[-17,-9,1.15],[24.5,-21.5,1.2],[23,-2,1],[-30.5,26,1.25]];
 const maples=plantGrove(scene,{surfaceAt,treeline,walkBounds,courtyardTrees,gardenTrees});
 // ===== 后山道（v108）=====
-const MT = { paveEnd: 48.2, z0: 33, z1: 69.4, halfW: 1.3, sumZ: 69.4, sumR: 5.0, sumX: Math.sin((69.4 - 33) * .145) * 1.9 };
+const MT = { paveEnd: 48.2, z0: 33, z1: 71.4, halfW: 1.3, sumZ: 71.4, sumR: 5.0, sumX: Math.sin((71.4 - 33) * .145) * 1.9 };
 function mtCenterX(z) { return Math.sin((z - MT.z0) * .145) * 1.9; }
 function onMountainPath(x, z) {
   if (z <= MT.z0) return false;
@@ -857,14 +857,17 @@ scene.traverse(function(o){
 
   // ===== 3) 山顶石台：三级收分石砌台 + 台面 + 压顶 + 矮石栏 =====
   const deckY = surfaceAt(MT.sumX, MT.sumZ).height;
-  // 登顶收口：从 64.6 的坡顶接三级到台面，正面开口
-  const arrX = mtCenterX(64.0), arrY = surfaceAt(arrX, 64.4).height;
+  // 登顶收口：从坡顶(64.6)沿山道曲线接四级到台面，台阶不再埋进石台圆盘
+  const arrY = surfaceAt(mtCenterX(64.6), 64.6).height;
   const arrRise = (deckY + .28 - arrY) / 4;
   for (let i = 0; i < 4; i++) {
+    const z = 64.65 + i * .58;
+    const x = mtCenterX(z);
     const topY = arrY + arrRise * (i + 1);
     const bh = Math.max(.62, topY - arrY + .40);
-    const st = new THREE.Mesh(new THREE.BoxGeometry(3.6, bh, .70), matRiser);
-    st.position.set(arrX, topY - bh / 2, 64.65 + i * .70);
+    const st = new THREE.Mesh(new THREE.BoxGeometry(3.4, bh, .58), matRiser);
+    st.position.set(x, topY - bh / 2, z);
+    st.rotation.y = Math.cos((z - MT.z0) * .145) * .09;
     st.castShadow = st.receiveShadow = true;
     scene.add(st); walkSurfaces.push(st);
   }
@@ -1815,7 +1818,7 @@ const earthWall = material('#cdbc9c', {roughness:.95});
 const EXTRA = {
   lamp:{x:-22,z:18.6,w:5.6,d:4.4},
   debate:{x:-29,z:-27,half:4.4},
-  sun:{x:-1.6,z:69.4,y:16.83},
+  sun:{x:-1.24,z:71.4,y:16.83},
   zhulin:{x:27.6,z:-18,rx:6.6,rz:8.2},
   bell:{x:29,z:15.4,half:2.6},
   manee:{x:-27,z:25.5,r:2.3},
@@ -2575,183 +2578,7 @@ function qlyBoard(parent,text,w,h,x,y,z,ry){
 // ---- C) 藏经楼：中轴第四进，两层重檐 ----
 
 // ---- F) 后山道一柱门 + 山道石灯笼（上山的第一道仪式） ----
-(function buildIljumun(){
-  const GZ=34.6;
-  const g=new THREE.Group(); g.position.set(0,0,GZ); scene.add(g);
-  const g0=new THREE.Group(); g0.position.set(0,0,0); scene.add(g0);
-  let y0=0;try{y0=groundHeight(0,GZ);}catch(e){y0=0;}if(!isFinite(y0))y0=0;
-  carvedBox(4.3,.34,1.30,mats.stone,0,y0+.05,0,g,.06);
-  carvedBox(3.9,.16,1.00,mats.stoneTop,0,y0+.26,0,g,.04);
-  for(const sx of [-1,1]){
-    cylinder(.225,.255,3.34,mats.stone,sx*1.88,y0+2.02,0,g,14);
-    cylinder(.36,.36,.16,mats.stoneTop,sx*1.88,y0+.42,0,g,14);
-    cylinder(.30,.30,.13,mats.stoneTop,sx*1.88,y0+3.74,0,g,14);
-  }
-  carvedBox(4.3,.26,.40,mats.woodDark,0,y0+3.86,0,g,.04);
-  carvedBox(4.7,.16,.50,mats.wood,0,y0+4.06,0,g,.03);
-  qlyBoard(g,'無 量 寺',1.86,.46,0,y0+3.66,-.30,Math.PI);
-  qlyBoard(g,'無 量 寺',1.86,.46,0,y0+3.66,.30,0);
-  createTileRoof(g,4.9,1.35,y0+4.14,y0+4.80,greyRoof);
-  for(const sx of [-1,1]) carvedBox(.28,.40,.36,mats.gold,sx*1.9,y0+4.84,0,g,.03);
-  // 山道石灯：左右交替，z 37~47
-  // 香道：山门(22) → 一柱门(34.6) 的石板路
-  for(let i=0;i<5;i++){
-    const pz=27.9+i*1.32;
-    let py=0;try{py=groundHeight(0,pz);}catch(e){py=0;}
-    if(!isFinite(py))py=0;
-    carvedBox(2.55,.10,1.24,mats.stoneTop,0,py+.05,pz,g0,.02);
-    for(const sx of [-1,1]) carvedBox(.26,.16,1.24,mats.stone,sx*1.52,py+.08,pz,g0,.02);
-  }
-  // 山道照明统一交给后山道的四盏大石灯（v203 去掉重复的一柱门小灯组）
-  // 山道两侧：苔石 + 低松，填补秃坡
-  for(let i=0;i<13;i++){
-    const tz=GZ+1.5+i*2.4;
-    for(const sx of [-1,1]){
-      const tx=sx*(4.5+((i*7)%3)*.55), td=1.0+((i*5)%3)*.35;
-      let ty=0;try{ty=groundHeight(tx,tz);}catch(e){ty=0;}
-      if(!isFinite(ty))ty=0;
-      if(i%2===0) gardenRock(tx,tz,.52+((i*3)%4)*.16,i%4,ty);
-      if(false){
-        const pg=new THREE.Group(); pg.position.set(tx+(tx>=0?1.75:-1.75),ty,tz); scene.add(pg);
-        cylinder(.13,.18,1.00+td*.2,material('#4a6b4a',{roughness:1}),0,.50,0,pg,8);
-        cylinder(.95,.14,1.45,material('#3f6242',{roughness:1}),0,1.28,0,pg,9);
-      }
-    }
-  }
 
-})();
-
-(function buildSutraLibrary(){
-  const CZ=-34, BASE=.97, WH=4.0;
-  const g=new THREE.Group(); g.position.set(0,0,CZ); scene.add(g);
-  const wMat=material('#d8ccb4',{roughness:1}), capMat=material('#8f3628',{roughness:.9});
-  carvedBox(16.8,.62,11.4,mats.stone,0,.38,0,g,.08);
-  carvedBox(15.9,.30,10.4,mats.stoneTop,0,.84,0,g,.06);
-  for(let s=0;s<6;s++) carvedBox(4.8,.20,.45,mats.stoneTop,0,.86-s*.17,5.35+s*.45,g,.03);
-  carvedBox(15.0,WH,.50,wMat,0,BASE+WH/2,-4.20,g,.05);
-  for(const sx of [-1,1]) carvedBox(.50,WH,8.4,wMat,sx*7.50,BASE+WH/2,0,g,.05);
-  const facMat=material('#cdbb9d',{roughness:.95});
-  for(const sx of [-1,1]){
-    carvedBox(5.8,WH-.10,.34,facMat,sx*4.60,BASE+WH/2,4.20,g,.03);
-    carvedBox(2.3,1.5,.06,material('#7d6047'),sx*4.60,BASE+2.40,4.40,g,.02);
-    for(let i=0;i<4;i++) box(.055,1.42,.06,mats.woodDark,sx*4.60-.86+i*.57,BASE+2.40,4.44,g);
-    carvedBox(2.5,.14,.10,mats.woodDark,sx*4.60,BASE+3.20,4.42,g,.02);
-    carvedBox(2.5,.14,.10,mats.woodDark,sx*4.60,BASE+1.60,4.42,g,.02);
-    carvedBox(.26,WH-.10,.40,mats.wood,sx*1.82,BASE+WH/2,4.20,g,.03);
-  }
-  carvedBox(4.2,.32,.44,mats.woodDark,0,BASE+WH-.26,4.20,g,.03);
-  carvedBox(7.0,.34,.42,mats.woodDark,0,BASE+WH-.20,4.20,g,.03);
-  for(const px of [-7.0,-4.2,-1.5,1.5,4.2,7.0]) cylinder(.155,.185,WH,mats.wood,px,BASE+WH/2,5.55,g,12);
-  carvedBox(15.2,.30,.44,mats.wood,0,BASE+WH+.05,5.55,g,.03);
-  carvedBox(14.6,.22,8.6,material('#6b4a33',{roughness:.95}),0,BASE+WH+.06,-.10,g,.03);
-  qlyBoard(g,'藏 经 楼',3.0,.64,0,BASE+WH-.52,5.70,0);
-  // 经柜：门洞内可见的一排经匣，暗示楼里是经
-  const shelfMat=material('#5a3a26',{roughness:.9}), slipMat=material('#c9a86a',{roughness:.8});
-  for(let r=0;r<3;r++){
-    carvedBox(6.6,.10,.46,shelfMat,0,BASE+.72+r*.92,-3.92,g,.03);
-    for(let c=0;c<9;c++){
-      carvedBox(.52,.34,.30,slipMat,-2.9+c*.72,BASE+1.02+r*.92,-3.92,g,.02);
-      carvedBox(.09,.34,.32,material('#8f3628'),-2.9+c*.72-.24,BASE+1.02+r*.92,-3.92,g,.01);
-    }
-  }
-  carvedBox(13.6,.26,8.0,material('#a8845f',{roughness:1}),0,BASE+.01,-.20,g,.03);
-  carvedBox(4.6,.92,.60,material('#6d452f',{roughness:.9}),0,BASE+.46,-2.30,g,.04);
-  carvedBox(4.7,.07,.66,mats.stoneTop,0,BASE+.93,-2.30,g,.03);
-  carvedBox(.30,.24,.30,mats.gold,0,BASE+1.06,-2.30,g,.02);
-  const libLight=new THREE.PointLight(0xffc588,.95,10,2); libLight.position.set(0,BASE+2.30,-2.60); g.add(libLight);
-  var dlg=new THREE.Mesh(new THREE.SphereGeometry(.13,10,8),
-    new THREE.MeshStandardMaterial({color:'#fff0cf',emissive:new THREE.Color('#ffb055'),emissiveIntensity:1.6,roughness:.7}));
-  dlg.position.set(0,BASE+WH-.48,3.96); g.add(dlg);
-  cylinder(.009,.009,.40,mats.woodDark,0,BASE+WH-.22,3.96,g,6);
-  var skirt=new THREE.Group(); skirt.position.y=BASE+WH-.10; g.add(skirt);
-  createTileRoof(skirt,17.4,11.0,1.30,2.10,greyRoof);
-  // 二层
-  const b2=new THREE.Group(); b2.position.y=BASE+WH+0.85; g.add(b2);
-  carvedBox(11.4,.26,7.0,mats.woodLight,0,.13,0,b2,.03);
-  carvedBox(11.0,2.9,.46,wMat,0,1.70,-3.30,b2,.04);
-  carvedBox(11.2,.36,.62,capMat,0,3.33,-3.30,b2,.03);
-  for(const sx of [-1,1]){
-    carvedBox(.46,2.9,6.6,wMat,sx*5.50,1.70,0,b2,.04);
-    carvedBox(.60,.36,6.8,capMat,sx*5.50,3.33,0,b2,.03);
-  }
-  for(const px of [-4.6,-2.3,0,2.3,4.6]) carvedBox(.16,2.2,.12,mats.wood,px,1.45,3.30,b2,.02);
-  for(const px of [-3.45,-1.15,1.15,3.45]) carvedBox(2.0,1.6,.08,material('#8d7155'),px,1.85,3.32,b2,.02);
-  createTileRoof(b2,12.8,7.8,3.25,4.40,greyRoof);
-  for(const sx of [-1,1]) carvedBox(.40,.60,.46,mats.gold,sx*3.6,4.46,0,b2,.03);
-  extLantern(-4.6,-26.9,0); extLantern(4.6,-26.9,0);
-})();
-
-// ---- D) 鼓楼：与东侧梵钟亭对称，成"晨钟暮鼓" ----
-(function buildDrumTower(){
-  const CX=-29, CZ=15.4;
-  const g=new THREE.Group(); g.position.set(CX,.22,CZ); scene.add(g);
-  carvedBox(6.2,.36,6.2,mats.stone,0,.25,0,g,.06);
-  carvedBox(5.6,.16,5.6,mats.stoneTop,0,.50,0,g,.05);
-  carvedBox(5.5,.10,5.5,mats.stoneTop,0,.63,0,g,.03);
-  for(const px of [-2.42,2.42])for(const pz of [-2.42,2.42]){
-    carvedBox(.46,.16,.46,mats.stoneTop,px,.56,pz,g,.02);
-    cylinder(.16,.19,3.50,mats.wood,px,.55+1.75,pz,g,12);
-  }
-  for(const pz of [-2.42,2.42]) carvedBox(5.5,.26,.30,mats.woodDark,0,4.02,pz,g,.03);
-  for(const px of [-2.42,2.42]) carvedBox(.30,.26,5.5,mats.woodDark,px,4.02,0,g,.03);
-  const drum=new THREE.Group(); drum.position.set(0,1.92,0); g.add(drum);
-  var body=new THREE.Mesh(new THREE.CylinderGeometry(.86,.86,1.16,20),material('#8f3628',{roughness:.6}));
-  body.rotation.z=Math.PI/2; drum.add(body);
-  for(const sx of [-1,1]){
-    var face=new THREE.Mesh(new THREE.CylinderGeometry(.79,.79,.05,20),material('#e6d9ba',{roughness:.85}));
-    face.rotation.z=Math.PI/2; face.position.x=sx*.59; drum.add(face);
-  }
-  for(const sx of [-1,1]) carvedBox(.16,1.45,.44,mats.woodDark,sx*.86,1.55,0,g,.02);
-  // 敞亭原本全暗，鼓埋在影子里。檐下挂一盏宫灯，配一盏暖光
-  (function(){
-    var glow=new THREE.Mesh(new THREE.SphereGeometry(.17,12,8),
-      new THREE.MeshStandardMaterial({color:'#f6d79c',emissive:new THREE.Color('#e8963f'),emissiveIntensity:1.15,roughness:.65}));
-    glow.scale.set(1,.86,1); glow.position.set(0,3.18,0); g.add(glow);
-    cylinder(.010,.010,.56,mats.woodDark,0,3.58,0,g,6);
-  })();
-  (function(){
-    var pl=new THREE.PointLight(0xffb066,1.35,11,2);
-    pl.position.set(0,2.95,0); g.add(pl);
-  })();
-  qlyBoard(g,'鼓 楼',1.5,.42,0,4.32,2.44,0);
-  createTileRoof(g,8.0,6.9,4.30,5.60,greyRoof);
-})();
-
-// ---- v196 后院塔林 + 外围环道：扩院后把留白填成可游的静境 ----
-// （v199 撤销：东环道与五塔随外扩一并撤除，原位置已在院墙外山坡上）
-
-// ---- E) 院墙合围（罗城）：东西墙 x=±42，北墙 z=-52 ----
-(function buildCloisterWalls(){
-  const w=material('#d8ccb4',{roughness:1}), cap=material('#8f3628',{roughness:.9});
-  function seg(wx,wz,px,pz){
-    carvedBox(wx,1.5,wz,w,px,.90,pz,scene,.05);
-    carvedBox(wx+.12,.16,wz+.14,cap,px,1.72,pz,scene,.03);
-  }
-  for(const sx of [-1,1]) seg(.50,67.4,sx*34,-6.3);
-  seg(68.6,.50,0,-40);
-  for(const sx of [-1,1]) carvedBox(1.3,2.05,1.3,mats.stone,sx*34,1.02,-40,scene,.04);
-  for(let z=16;z>-38;z-=11){ extLantern(-33.0,z,0); extLantern(33.0,z,0); }
-})();
-
-// ---- F) 前院对称：石灯一对 + 经幡柱一对 + 中轴石板 ----
-(function buildForecourtSymmetry(){
-  for(const sx of [-1,1]){
-    extLantern(sx*8.8,19.4,0);
-    const p=new THREE.Group(); p.position.set(sx*11.4,0,20.2); scene.add(p);
-    cylinder(.24,.27,.20,mats.stoneTop,0,.10,0,p,10);
-    cylinder(.12,.16,5.2,mats.wood,0,2.60,0,p,10);
-    cylinder(.22,.14,.36,mats.gold,0,5.10,0,p,10);
-    const flags=['#2f5fa8','#e8e3d4','#c0392b','#3f7f4f','#d8b23c'];
-    for(let i=0;i<5;i++){
-      var f=new THREE.Mesh(new THREE.PlaneGeometry(.56,.72),new THREE.MeshStandardMaterial({color:flags[i],roughness:.9,side:THREE.DoubleSide}));
-      f.position.set(sx*.30,4.55-i*.78,0); f.rotation.y=sx*Math.PI/2; p.add(f);
-    }
-  }
-  for(let z=16.4;z<21.8;z+=1.06) for(let i=-1;i<=1;i++)
-    carvedBox(1.00,.055,1.00,tileMats[(Math.round(z*2)+i+9)%5],i*1.04,.10,z,scene,.016);
-  for(let z=2.0;z<9.4;z+=1.06) for(let i=-1;i<=1;i++)
-    carvedBox(1.00,.055,1.00,tileMats[(Math.round(z*2)+i+7)%5],i*1.04,.10,z,scene,.016);
-})();
 
 // ---- G) 后院中轴石板：大殿后 → 藏经楼 ----
 (function buildRearAxis(){
@@ -3622,7 +3449,7 @@ function playSutraAudio(){
       });
   }
   if(sutraBlobURL){start(sutraBlobURL);return}
-  if(location.protocol==='file:'){start('./assets/audio/heart-sutra.m4a');return}
+  if(location.protocol==='file:'){start('./assets/audio/temple-chant.mp3');return}
   // 用 fetch 带 sharecode 取音频数据，转成 blob 播放（绕过 Audio 路径被拦截/缓存的问题）
   fetch(assetURL('./assets/audio/heart-sutra.m4a')).then(function(r){
     if(!r.ok)throw new Error('HTTP '+r.status);
@@ -3936,7 +3763,6 @@ function joinServer(sv){
   var loading=document.getElementById('loading-screen');
   if(loading)loading.classList.remove('done');
   clearRemotePlayers();
-  // 8秒没收到 welcome 就退回选服，避免永久卡在 loading 出不来
   joinTimer=setTimeout(function(){
     if(joinBailed)return;
     bailToSelect('这处寺门暂时进不去，请另择一处');
@@ -3960,7 +3786,6 @@ function joinServer(sv){
     onStatus:function(d){
       if(d.error){
         var st=document.getElementById('loading-status');if(st)st.textContent=d.error;
-        // 未进场时出错（连不上/ERR_CONNECTION），直接退回选服，别卡死
         if(!appReady&&/连接中断|连接失败|断线/.test(d.error)){
           setTimeout(function(){if(!appReady)bailToSelect('这处寺门暂时连不上，请另择一处');},400);
         }
@@ -4273,10 +4098,10 @@ function canStand(x,z) {
       if(Math.abs(x-( -29+_bx))<.55&&Math.abs(z-(-27+_bz))<.55)return false;
   }
   // 晒经台（v174）：晒经架与经案不可穿
-  if(Math.hypot(x+1.6,z-69.4)<4.2){
-    if(Math.abs(x+3.6)<1.35&&Math.abs(z-69.0)<1.6)return false;
-    if(Math.abs(x-0.3)<1.35&&Math.abs(z-69.9)<1.6)return false;
-    if(Math.abs(x+1.6)<.95&&Math.abs(z-69.4)<.55)return false;
+  if(Math.hypot(x+1.24,z-71.4)<4.2){
+    if(Math.abs(x+3.6)<1.35&&Math.abs(z-73.0)<1.6)return false;
+    if(Math.abs(x-0.3)<1.35&&Math.abs(z-73.9)<1.6)return false;
+    if(Math.abs(x+1.24)<.95&&Math.abs(z-71.4)<.55)return false;
   }
   // v176 新增建筑：墙体不可穿（室内仍可进）
   if(Math.abs(x)<5.5&&Math.abs(z-13.8)<3.55){
