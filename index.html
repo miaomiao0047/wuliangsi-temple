@@ -1076,8 +1076,15 @@ scene.traverse(function(o){
   var dlg=document.getElementById('comic-dialog'),lines=document.getElementById('comic-lines'),
       input=document.getElementById('comic-input'),send=document.getElementById('comic-send');
   function bubble(t,cls){var b=document.createElement('span');b.className='comic-bubble'+(cls?' '+cls:'');b.textContent=t;lines.appendChild(b);lines.scrollTop=lines.scrollHeight;return b;}
-  function openDlg(){dlg.hidden=false;if(!lines.dataset.greeted){lines.dataset.greeted='1';bubble('施主，从何而来？可否问佛问道？');}}
-  function closeDlg(){dlg.hidden=true;}
+  function openDlg(){
+    dlg.hidden=false;
+    var rh=document.getElementById('rest-hint');if(rh)rh.hidden=true;  // 对话时隐藏地点提示，避免重叠
+    if(!lines.dataset.greeted){lines.dataset.greeted='1';bubble('施主，从何而来？可否问佛问道？');}
+  }
+  function closeDlg(){
+    dlg.hidden=true;
+    var rh=document.getElementById('rest-hint');if(rh&&!seatedBench)rh.hidden=false;
+  }
   var asking=false;
   function askAI(q){
     if(asking)return;
