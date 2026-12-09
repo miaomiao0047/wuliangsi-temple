@@ -3530,9 +3530,11 @@ const player=new THREE.Group();player.position.set(0,.06,28);player.rotation.y=0
 const avatar = createMonkAvatar();
 player.add(avatar);
 const myLabel=makeTextSprite('自在行者');myLabel.position.set(0,1.4,0);player.add(myLabel);player.userData.label=myLabel;
-// ===== 任务006 · 山门第一格连环画（蔡氏线稿 · 走近揭示）=====
+// ===== 任务006/007 · 参拜动线连环画分格（蔡氏线稿 · 走近揭示）=====
 // 纯场景层：不改网络链路 / server.js / welcome-join 协议；不动 002 基线与 003 名字标签。
-(function buildGatePanel(){
+// 006：山门第一格（立牌）；007：第二~四格（参道石灯 / 天王殿匾额下 / 大殿门槛）。
+var __comicPanels=[];
+function buildComicPanel(cfg){
   var CW=512,CH=720;
   function paintPanel(ctx,revealed){
     ctx.fillStyle='#f4ecd9';ctx.fillRect(0,0,CW,CH);
@@ -3547,62 +3549,147 @@ const myLabel=makeTextSprite('自在行者');myLabel.position.set(0,1.4,0);playe
     ctx.strokeStyle='#4a3b28';ctx.lineWidth=10;ctx.strokeRect(16,16,CW-32,CH-32);
     ctx.lineWidth=3;ctx.strokeRect(30,30,CW-60,CH-60);
     ctx.strokeStyle='#2e2418';ctx.lineWidth=8;ctx.lineCap='round';ctx.lineJoin='round';
-    ctx.beginPath();ctx.arc(256,168,42,0,Math.PI*2);ctx.stroke();
-    ctx.beginPath();ctx.arc(256,120,14,Math.PI,0);ctx.stroke();
-    ctx.beginPath();ctx.arc(212,172,9,-0.5,2.6);ctx.stroke();
-    ctx.beginPath();ctx.arc(300,172,9,0.6,3.6);ctx.stroke();
-    ctx.fillStyle='#2e2418';
-    ctx.beginPath();ctx.arc(240,164,3.4,0,Math.PI*2);ctx.fill();
-    ctx.beginPath();ctx.arc(272,164,3.4,0,Math.PI*2);ctx.fill();
-    ctx.strokeStyle='#2e2418';ctx.lineWidth=4;
-    ctx.beginPath();ctx.arc(256,180,14,0.35,2.8);ctx.stroke();
-    ctx.lineWidth=8;
-    ctx.beginPath();ctx.moveTo(196,226);ctx.lineTo(316,226);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(200,228);ctx.lineTo(176,352);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(312,228);ctx.lineTo(338,352);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(176,352);ctx.lineTo(168,468);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(336,352);ctx.lineTo(344,468);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(168,468);ctx.lineTo(296,440);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(296,440);ctx.lineTo(344,468);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(296,440);ctx.lineTo(318,420);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(310,420);ctx.lineTo(330,424);ctx.stroke();
-    ctx.lineWidth=4;
-    ctx.beginPath();ctx.moveTo(256,226);ctx.lineTo(256,446);ctx.stroke();
+    cfg.art(ctx);
     ctx.strokeStyle='rgba(46,36,24,.55)';
     ctx.beginPath();ctx.moveTo(150,486);ctx.lineTo(362,486);ctx.stroke();
     ctx.fillStyle='#2e2418';ctx.font='bold 64px "STKaiti","KaiTi",serif';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillText('问：为何而来？',CW/2,600);
+    ctx.fillText(cfg.caption,CW/2,600);
     ctx.fillStyle='#8a7a5c';ctx.font='26px "STKaiti","KaiTi",serif';
-    ctx.fillText('无量寺 · 连环画 第一格',CW/2,66);
+    ctx.fillText('无量寺 · 连环画 '+cfg.no,CW/2,66);
     ctx.fillStyle='#a03d2e';ctx.fillRect(432,548,34,34);
     ctx.fillStyle='#f4ecd9';ctx.font='bold 26px "STKaiti","KaiTi",serif';
     ctx.fillText('禅',449,565);
   }
   var hiddenTex=canvasTexture(CW,CH,(ctx,w,h)=>paintPanel(ctx,false));
   var revealedTex=canvasTexture(CW,CH,(ctx,w,h)=>paintPanel(ctx,true));
-  // 立牌：石础 + 木柱 + 画格。落点 x=2.95 / z=24.9（山门门洞东侧动线旁，
-  // 与门柱 x=3.2、石狮 x=4.6 错开，不挡中轴参道；计划书中「牌坊已删区域」经核查
-  // 实为现存山门门洞，故按「门洞侧立牌」落位，进门第一眼在右侧撞见画格）
-  var g=new THREE.Group();g.position.set(2.95,0,24.9);g.rotation.y=-Math.PI/2+0.22;scene.add(g);
-  carvedBox(.44,.08,.32,mats.stone,0,.04,0,g,.02);
-  cylinder(.045,.055,.85,mats.woodDark,0,.44,0,g,10);
+  var g=new THREE.Group();g.position.set(cfg.x,cfg.y||0,cfg.z);g.rotation.y=cfg.ry||0;scene.add(g);
   var panel=new THREE.Mesh(new THREE.PlaneGeometry(.62,.871),
     new THREE.MeshBasicMaterial({map:hiddenTex,side:THREE.DoubleSide}));
-  panel.position.set(0,1.32,0);panel.castShadow=true;panel.receiveShadow=true;g.add(panel);
+  if(cfg.stand){
+    // 立牌：石础 + 木柱 + 画格挂柱顶
+    carvedBox(.44,.08,.32,mats.stone,0,.04,0,g,.02);
+    cylinder(.045,.055,.85,mats.woodDark,0,.44,0,g,10);
+    panel.position.set(0,cfg.py||1.32,0);
+  }else{
+    // 悬挂式：直接贴墙/门楣（cfg.y 为画格中心高度）
+    panel.position.set(0,0,0);
+  }
+  panel.castShadow=true;panel.receiveShadow=true;g.add(panel);
   // 走近揭示：阈值 3.0m（计划书建议 2.5~3m）。仅本地距离判定，不涉网络；
-  // 揭示后留存不隐藏，回顾可重看。走近自动触发（计划书待定稿项，默认取「走近自动」，
+  // 揭示后留存不隐藏，回顾可重看。走近自动触发（006 默认取「走近自动」，
   // 同时不拦截点击，保证手机端点按一切既有交互不受影响）。
   var REVEAL_R2=9.0,revealed=false;
-  window.__gatePanel={group:g,panel:panel,revealed:function(){return revealed},
+  var rec={group:g,panel:panel,cfg:cfg,revealed:function(){return revealed},
     pos:function(){return [player.position.x,player.position.z]}};
+  __comicPanels.push(rec);
   setInterval(function(){
     if(revealed)return;
-    var dx=player.position.x-2.95,dz=player.position.z-24.9;
+    var dx=player.position.x-cfg.x,dz=player.position.z-cfg.z;
     if(dx*dx+dz*dz<REVEAL_R2){
       revealed=true;panel.material.map=revealedTex;panel.material.needsUpdate=true;
     }
   },400);
-})();
+  return rec;
+}
+// —— 线稿画法（原创画风致敬蔡氏禅意简笔，不复制任何原画稿）——
+function artGateMonk(ctx){   // 第一格：简笔僧人抬脚（山门）
+  ctx.beginPath();ctx.arc(256,168,42,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.arc(256,120,14,Math.PI,0);ctx.stroke();
+  ctx.beginPath();ctx.arc(212,172,9,-0.5,2.6);ctx.stroke();
+  ctx.beginPath();ctx.arc(300,172,9,0.6,3.6);ctx.stroke();
+  ctx.fillStyle='#2e2418';
+  ctx.beginPath();ctx.arc(240,164,3.4,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(272,164,3.4,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#2e2418';ctx.lineWidth=4;
+  ctx.beginPath();ctx.arc(256,180,14,0.35,2.8);ctx.stroke();
+  ctx.lineWidth=8;
+  ctx.beginPath();ctx.moveTo(196,226);ctx.lineTo(316,226);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(200,228);ctx.lineTo(176,352);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(312,228);ctx.lineTo(338,352);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(176,352);ctx.lineTo(168,468);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(336,352);ctx.lineTo(344,468);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(168,468);ctx.lineTo(296,440);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(296,440);ctx.lineTo(344,468);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(296,440);ctx.lineTo(318,420);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(310,420);ctx.lineTo(330,424);ctx.stroke();
+  ctx.lineWidth=4;
+  ctx.beginPath();ctx.moveTo(256,226);ctx.lineTo(256,446);ctx.stroke();
+}
+function artWalkerBack(ctx){  // 第二格：行者背影 + 石灯（参道）
+  // 石灯（左）
+  ctx.strokeStyle='#2e2418';ctx.lineWidth=6;
+  ctx.strokeRect(120,300,86,150);
+  ctx.beginPath();ctx.moveTo(120,300);ctx.lineTo(163,258);ctx.lineTo(206,300);ctx.stroke();
+  ctx.beginPath();ctx.arc(163,238,12,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(163,226);ctx.lineTo(163,206);ctx.stroke();
+  // 行者背影（右）：走路姿态
+  ctx.lineWidth=8;
+  ctx.beginPath();ctx.arc(330,180,38,0,Math.PI*2);ctx.stroke();       // 头
+  ctx.beginPath();ctx.arc(330,142,12,Math.PI,0);ctx.stroke();        // 袈裟帽
+  ctx.beginPath();ctx.moveTo(292,220);ctx.quadraticCurveTo(330,206,368,220);ctx.stroke();  // 肩
+  ctx.beginPath();ctx.moveTo(300,224);ctx.lineTo(284,380);ctx.stroke();   // 背
+  ctx.beginPath();ctx.moveTo(360,224);ctx.lineTo(376,380);ctx.stroke();
+  ctx.lineWidth=7;
+  ctx.beginPath();ctx.moveTo(284,380);ctx.lineTo(262,486);ctx.stroke();   // 左腿前迈
+  ctx.beginPath();ctx.moveTo(376,380);ctx.lineTo(398,470);ctx.stroke();   // 右腿后蹬
+  ctx.beginPath();ctx.moveTo(262,486);ctx.lineTo(252,506);ctx.stroke();   // 脚
+  ctx.beginPath();ctx.moveTo(398,470);ctx.lineTo(410,486);ctx.stroke();
+  ctx.lineWidth=5;
+  ctx.beginPath();ctx.moveTo(300,240);ctx.lineTo(360,300);ctx.stroke();   // 手执念珠
+  ctx.beginPath();ctx.arc(364,306,16,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(296,250);ctx.lineTo(300,240);ctx.stroke();
+}
+function artMaitreiBelly(ctx){  // 第三格：弥勒大肚（天王殿匾额下）
+  ctx.lineWidth=8;
+  ctx.beginPath();ctx.arc(256,190,44,0,Math.PI*2);ctx.stroke();          // 头
+  ctx.beginPath();ctx.arc(256,152,15,Math.PI,0);ctx.stroke();           // 帽
+  ctx.strokeStyle='#2e2418';ctx.lineWidth=5;
+  ctx.beginPath();ctx.arc(232,186,10,3.4,6.0);ctx.stroke();            // 笑眼
+  ctx.beginPath();ctx.arc(280,186,10,3.4,6.0);ctx.stroke();
+  ctx.beginPath();ctx.arc(256,206,16,0.5,2.6);ctx.stroke();             // 笑口
+  ctx.lineWidth=8;
+  ctx.beginPath();ctx.ellipse(256,360,86,104,0,0,Math.PI*2);ctx.stroke(); // 大肚
+  ctx.lineWidth=4;
+  ctx.beginPath();ctx.moveTo(196,268);ctx.quadraticCurveTo(256,252,316,268);ctx.stroke(); // 臂搁肚
+  ctx.beginPath();ctx.moveTo(176,320);ctx.quadraticCurveTo(256,470,336,320);ctx.stroke();  // 佛珠
+  for(var k=0;k<9;k++){var a=Math.PI*(0.12+0.76*k/8);
+    ctx.beginPath();ctx.arc(256+Math.cos(a)*80,320+Math.sin(a)*92,7,0,Math.PI*2);ctx.stroke();}
+}
+function artPalm(ctx){        // 第四格：合掌剪影（大殿门槛）
+  ctx.lineWidth=8;
+  ctx.beginPath();ctx.arc(256,170,40,0,Math.PI*2);ctx.stroke();          // 头
+  ctx.beginPath();ctx.arc(256,134,13,Math.PI,0);ctx.stroke();           // 螺髻
+  ctx.strokeStyle='#2e2418';ctx.lineWidth=5;
+  ctx.beginPath();ctx.arc(236,166,8,3.4,6.0);ctx.stroke();              // 垂目
+  ctx.beginPath();ctx.arc(276,166,8,3.4,6.0);ctx.stroke();
+  ctx.lineWidth=8;
+  ctx.beginPath();ctx.moveTo(196,216);ctx.quadraticCurveTo(256,204,316,216);ctx.stroke(); // 肩
+  ctx.beginPath();ctx.moveTo(204,220);ctx.lineTo(188,392);ctx.stroke();  // 袖左
+  ctx.beginPath();ctx.moveTo(308,220);ctx.lineTo(324,392);ctx.stroke();  // 袖右
+  ctx.lineWidth=7;
+  ctx.beginPath();ctx.moveTo(188,392);ctx.quadraticCurveTo(226,420,250,404);ctx.stroke(); // 左掌
+  ctx.beginPath();ctx.moveTo(324,392);ctx.quadraticCurveTo(286,420,262,404);ctx.stroke(); // 右掌
+  ctx.beginPath();ctx.moveTo(250,404);ctx.lineTo(246,446);ctx.stroke();  // 合掌中缝
+  ctx.beginPath();ctx.moveTo(262,404);ctx.lineTo(266,446);ctx.stroke();
+  ctx.lineWidth=4;
+  ctx.beginPath();ctx.moveTo(232,226);ctx.lineTo(224,360);ctx.stroke();  // 中衣线
+  ctx.beginPath();ctx.moveTo(280,226);ctx.lineTo(288,360);ctx.stroke();
+}
+// 第一格 · 山门（006 立牌落点不变：门洞东侧 x=2.95 / z=24.9）
+buildComicPanel({x:2.95,z:24.9,ry:-Math.PI/2+0.22,stand:true,
+  caption:'问：为何而来？',no:'第一格',art:artGateMonk});
+window.__gatePanel=__comicPanels[0];
+// 第二格 · 参道石灯旁（石灯在 (-5,6)，立牌立于灯与中轴之间，面向中轴，
+// 与中轴 2.7m：沿轴行走即触发揭示，与第一格体验一致）
+buildComicPanel({x:-2.7,z:6.0,ry:Math.PI/2-0.15,stand:true,
+  caption:'路在脚下，不在嘴上',no:'第二格',art:artWalkerBack});
+// 第三格 · 天王殿匾额下方（悬挂式，贴南立面门楣下，z=15.98）
+buildComicPanel({x:0,y:2.5,z:15.98,ry:0,stand:false,
+  caption:'大肚能容',no:'第三格',art:artMaitreiBelly});
+// 第四格 · 大殿门槛（门槛石东侧立牌，面向中轴；距轴 2.7m，沿轴走近香炉即触发）
+buildComicPanel({x:2.7,z:5.4,ry:-Math.PI/2+0.25,stand:true,
+  caption:'进门即是修行',no:'第四格',art:artPalm});
+window.__comicPanels=__comicPanels;   // 挂到 window 供验收/调试读取（模块作用域 var 不自动上 window）
 // === v222：开场不让人先看见红袍占位僧再被换成精模 ===
 // 整个玩家组先藏，待骨骼模型落定再亮相；解析失败或 1.8s 仍未就绪则回落占位僧。
 player.visible = false;
