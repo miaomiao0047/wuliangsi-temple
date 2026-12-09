@@ -1120,13 +1120,16 @@ scene.traverse(function(o){
     bubble('施主：'+v,'comic-me');input.value='';askAI(v);
   });
   if(input)input.addEventListener('keydown',function(e){if(e.key==='Enter')send.click();});
-  var cb=document.querySelector('[data-comic-close]');if(cb)cb.addEventListener('click',closeDlg);
-  // 靠近激活
+  var cb=document.querySelector('[data-comic-close]');if(cb)cb.addEventListener('click',function(){dismissed=true;closeDlg();});
+  // 靠近激活：手动关闭后本次靠近不再弹，离开范围才重置
+  var dismissed=false,wasNear=false;
   setTimeout(function(){
     setInterval(function(){
       var dx=player.position.x-gx,dz=player.position.z-gz,d2=dx*dx+dz*dz;
-      if(d2<11&&dlg.hidden)openDlg();
-      else if(d2>18&&!dlg.hidden)closeDlg();
+      var near=d2<11;
+      if(near&&!wasNear){dismissed=false;wasNear=true;}
+      if(!near&&d2>18&&wasNear){wasNear=false;dismissed=false;if(!dlg.hidden)closeDlg();}
+      if(near&&!dismissed&&dlg.hidden)openDlg();
     },400);
   },2500);
   // 首次进寺预热AI
