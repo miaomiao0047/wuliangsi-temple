@@ -3529,6 +3529,80 @@ for(let i=0;i<7;i++){var lx=-7.3+i*2.4;if(Math.abs(lx)<3.8)continue;lantern(lx,7
 const player=new THREE.Group();player.position.set(0,.06,28);player.rotation.y=0;scene.add(player);
 const avatar = createMonkAvatar();
 player.add(avatar);
+const myLabel=makeTextSprite('自在行者');myLabel.position.set(0,1.4,0);player.add(myLabel);player.userData.label=myLabel;
+// ===== 任务006 · 山门第一格连环画（蔡氏线稿 · 走近揭示）=====
+// 纯场景层：不改网络链路 / server.js / welcome-join 协议；不动 002 基线与 003 名字标签。
+(function buildGatePanel(){
+  var CW=512,CH=720;
+  function paintPanel(ctx,revealed){
+    ctx.fillStyle='#f4ecd9';ctx.fillRect(0,0,CW,CH);
+    ctx.strokeStyle='rgba(120,100,70,.10)';ctx.lineWidth=1;
+    for(var i=1;i<10;i++){ctx.beginPath();ctx.moveTo(0,i*CH/10);ctx.lineTo(CW,i*CH/10);ctx.stroke();}
+    if(!revealed){
+      ctx.strokeStyle='#cbbb98';ctx.lineWidth=5;ctx.strokeRect(16,16,CW-32,CH-32);
+      ctx.fillStyle='#b5a98a';ctx.font='150px "STKaiti","KaiTi",serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText('？',CW/2,CH/2-40);
+      return;
+    }
+    ctx.strokeStyle='#4a3b28';ctx.lineWidth=10;ctx.strokeRect(16,16,CW-32,CH-32);
+    ctx.lineWidth=3;ctx.strokeRect(30,30,CW-60,CH-60);
+    ctx.strokeStyle='#2e2418';ctx.lineWidth=8;ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.beginPath();ctx.arc(256,168,42,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.arc(256,120,14,Math.PI,0);ctx.stroke();
+    ctx.beginPath();ctx.arc(212,172,9,-0.5,2.6);ctx.stroke();
+    ctx.beginPath();ctx.arc(300,172,9,0.6,3.6);ctx.stroke();
+    ctx.fillStyle='#2e2418';
+    ctx.beginPath();ctx.arc(240,164,3.4,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(272,164,3.4,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#2e2418';ctx.lineWidth=4;
+    ctx.beginPath();ctx.arc(256,180,14,0.35,2.8);ctx.stroke();
+    ctx.lineWidth=8;
+    ctx.beginPath();ctx.moveTo(196,226);ctx.lineTo(316,226);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(200,228);ctx.lineTo(176,352);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(312,228);ctx.lineTo(338,352);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(176,352);ctx.lineTo(168,468);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(336,352);ctx.lineTo(344,468);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(168,468);ctx.lineTo(296,440);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(296,440);ctx.lineTo(344,468);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(296,440);ctx.lineTo(318,420);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(310,420);ctx.lineTo(330,424);ctx.stroke();
+    ctx.lineWidth=4;
+    ctx.beginPath();ctx.moveTo(256,226);ctx.lineTo(256,446);ctx.stroke();
+    ctx.strokeStyle='rgba(46,36,24,.55)';
+    ctx.beginPath();ctx.moveTo(150,486);ctx.lineTo(362,486);ctx.stroke();
+    ctx.fillStyle='#2e2418';ctx.font='bold 64px "STKaiti","KaiTi",serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('问：为何而来？',CW/2,600);
+    ctx.fillStyle='#8a7a5c';ctx.font='26px "STKaiti","KaiTi",serif';
+    ctx.fillText('无量寺 · 连环画 第一格',CW/2,66);
+    ctx.fillStyle='#a03d2e';ctx.fillRect(432,548,34,34);
+    ctx.fillStyle='#f4ecd9';ctx.font='bold 26px "STKaiti","KaiTi",serif';
+    ctx.fillText('禅',449,565);
+  }
+  var hiddenTex=canvasTexture(CW,CH,(ctx,w,h)=>paintPanel(ctx,false));
+  var revealedTex=canvasTexture(CW,CH,(ctx,w,h)=>paintPanel(ctx,true));
+  // 立牌：石础 + 木柱 + 画格。落点 x=2.95 / z=24.9（山门门洞东侧动线旁，
+  // 与门柱 x=3.2、石狮 x=4.6 错开，不挡中轴参道；计划书中「牌坊已删区域」经核查
+  // 实为现存山门门洞，故按「门洞侧立牌」落位，进门第一眼在右侧撞见画格）
+  var g=new THREE.Group();g.position.set(2.95,0,24.9);g.rotation.y=-Math.PI/2+0.22;scene.add(g);
+  carvedBox(.44,.08,.32,mats.stone,0,.04,0,g,.02);
+  cylinder(.045,.055,.85,mats.woodDark,0,.44,0,g,10);
+  var panel=new THREE.Mesh(new THREE.PlaneGeometry(.62,.871),
+    new THREE.MeshBasicMaterial({map:hiddenTex,side:THREE.DoubleSide}));
+  panel.position.set(0,1.32,0);panel.castShadow=true;panel.receiveShadow=true;g.add(panel);
+  // 走近揭示：阈值 3.0m（计划书建议 2.5~3m）。仅本地距离判定，不涉网络；
+  // 揭示后留存不隐藏，回顾可重看。走近自动触发（计划书待定稿项，默认取「走近自动」，
+  // 同时不拦截点击，保证手机端点按一切既有交互不受影响）。
+  var REVEAL_R2=9.0,revealed=false;
+  window.__gatePanel={group:g,panel:panel,revealed:function(){return revealed},
+    pos:function(){return [player.position.x,player.position.z]}};
+  setInterval(function(){
+    if(revealed)return;
+    var dx=player.position.x-2.95,dz=player.position.z-24.9;
+    if(dx*dx+dz*dz<REVEAL_R2){
+      revealed=true;panel.material.map=revealedTex;panel.material.needsUpdate=true;
+    }
+  },400);
+})();
 // === v222：开场不让人先看见红袍占位僧再被换成精模 ===
 // 整个玩家组先藏，待骨骼模型落定再亮相；解析失败或 1.8s 仍未就绪则回落占位僧。
 player.visible = false;
@@ -3672,8 +3746,9 @@ function addRemotePlayer(p){
   var a=createMonkAvatar();g.add(a);
   var motion=new MonkMotion(a);
   a.traverse(function(c){if(c.isMesh){c.castShadow=true;c.receiveShadow=true}});
+  var label=makeTextSprite(p.name||'行者');label.position.set(0,1.4,0);label.scale.set(2.6,.5,1);g.add(label);
   scene.add(g);
-  remotePlayers.set(p.id,{group:g,motion:motion,tx:px,tz:pz,prevX:px,prevZ:pz,yaw:p.yaw||0,name:p.name||'行者'});
+  remotePlayers.set(p.id,{group:g,motion:motion,tx:px,tz:pz,prevX:px,prevZ:pz,yaw:p.yaw||0,name:p.name||'行者',label:label});
   updatePlayerBadge();
 }
 function updateRemotePlayer(m){
@@ -3681,7 +3756,10 @@ function updateRemotePlayer(m){
   if(Number.isFinite(m.x))rp.tx=m.x;
   if(Number.isFinite(m.z))rp.tz=m.z;
   if(Number.isFinite(m.yaw))rp.yaw=m.yaw;
-  if(m.name)rp.name=m.name;
+  if(m.name&&m.name!==rp.name){
+    rp.name=m.name;
+    if(rp.label){rp.group.remove(rp.label);rp.label=makeTextSprite(rp.name);rp.label.position.set(0,1.4,0);rp.group.add(rp.label);}
+  }
 }
 function removeRemotePlayer(id){
   var rp=remotePlayers.get(id);if(!rp)return;
@@ -3776,6 +3854,7 @@ function joinServer(sv){
       }
       (d.players||[]).forEach(addRemotePlayer);
       window.__myName=storage.get('nickname','自在行者')||'自在行者';
+      if(player.userData.label){player.remove(player.userData.label);player.userData.label=makeTextSprite(window.__myName);player.userData.label.position.set(0,1.4,0);player.add(player.userData.label);}
       enterScene();
     },
     onJoin:function(p){if(p&&p.id===myId)return;addRemotePlayer(p);toast((p.name||'一位行者')+' 来到了寺里');},
