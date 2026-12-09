@@ -1026,19 +1026,8 @@ scene.traverse(function(o){
   var gy=0;try{gy=groundHeight(gx,gz);}catch(e){gy=0;}
   // 3D 漫画僧人：复用骨骼 avatar，套漫画描边风格材质（原创画风致敬）
   var monk=new THREE.Group();monk.position.set(gx,gy,gz);monk.rotation.y=Math.PI;scene.add(monk);  // avatar面朝-Z，转π面向来客(+Z)
-  var avatar=createMonkAvatar();
-  // 漫画化：加粗轮廓（背面法线外扩）+ 平涂亮色
-  var inkMat=new THREE.MeshBasicMaterial({color:'#241c14',side:THREE.BackSide});
-  var outline=avatar.clone(true);
-  outline.traverse(function(c){if(c.isMesh){c.material=inkMat;c.scale.multiplyScalar(1.055);}});
-  monk.add(outline);
-  avatar.traverse(function(c){
-    if(c.isMesh){
-      var m=c.material;
-      if(m&&m.color){m=m.clone();m.color.lerp(new THREE.Color('#f0dcae'),.28);if('roughness' in m)m.roughness=1;c.material=m;}
-      c.castShadow=true;
-    }
-  });
+  var avatar=createMonkAvatar();  // 与玩家同款3D人物，不加描边clone（否则静止描边与动画身体重叠成两人）
+  avatar.traverse(function(c){if(c.isMesh)c.castShadow=true;});
   monk.add(avatar);
   var motion=new MonkMotion(avatar);
   // 头顶漫画标题牌
@@ -1101,7 +1090,7 @@ scene.traverse(function(o){
     if(!aiReady){bubble('守门僧正在入定，稍候再问。','comic-meta');initAI();return;}
     asking=true;send.disabled=true;
     var out=bubble(''),answer='';
-    var sys='你是无量寺山门的「守门僧」，一位通达佛教与道教的得道高僧。用简洁、有禅意、温和的中文回答访客关于佛教、道教、修行、人生的问题；每次不超过120字；不编造经典原文；不涉及政治与敏感话题；不提供医疗、法律、投资建议。';
+    var sys='你是无量寺山门的「守门僧」，一位博通三教经典的得道高僧。访客可能问及：佛教诸经（《心经》《金刚经》《法华经》《华严经》《楞伽经》《阿含经》等）、道家真经（《道德经》《庄子》《列子》《黄庭经》等）、《易经》（含《周易》经传、象数义理）、《黄帝内经》（《素问》《灵枢》的养生与医理）。回答要求：简洁温和、有禅意；每次不超过140字；引经据典须准确，不确定的原文宁可说「大意是」而不要编造；《黄帝内经》只谈养生哲理，不给具体诊疗或用药建议；不涉及政治与敏感话题；不提供医疗、法律、投资建议。';
     try{
       var it=cloud.llm.chat.completions.create({
         model:aiModel.id,
