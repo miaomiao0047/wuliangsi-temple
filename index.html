@@ -1138,6 +1138,7 @@ scene.traverse(function(o){
       var dx=player.position.x-gx,dz=player.position.z-gz,d2=dx*dx+dz*dz;
       if(d2<11&&!autoDone){autoDone=true;storage.set('comic_auto_done',1);openDlg();}
       motion.update(.4,{speed:0,time:performance.now()/1000});
+      motion.greetTime=1.5;  // 常驻合掌+微微低头（greet曲线峰值）
     },400);
   },2500);
   // 点击守门僧（capture阶段，独立于地面点击）
