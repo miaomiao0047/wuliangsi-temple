@@ -172,13 +172,18 @@ Required attribution is included in the website's audio settings and in this sou
 @media(max-width:950px) and (orientation:landscape){
   button:not(:disabled):not(.locked){opacity:.9!important}
 }
-.comic-dialog{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);width:min(420px,86vw);z-index:70;display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:14px;box-shadow:0 10px 34px rgba(30,20,8,.28);animation:comicIn .28s ease}
+.comic-dialog{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);width:min(420px,86vw);max-height:min(62vh,520px);z-index:70;display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:14px;box-shadow:0 10px 34px rgba(30,20,8,.28);animation:comicIn .28s ease}
 .comic-dialog[hidden]{display:none}
 @keyframes comicIn{from{opacity:0;transform:translateX(-50%) translateY(14px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
 .comic-monk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(90,60,30,.25);padding-bottom:6px}
 .comic-dialog .close-button{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;pointer-events:auto;z-index:2;position:relative}
 .comic-monk-name{font-family:"STKaiti","KaiTi",serif;font-weight:700;font-size:16px;color:#5a3a1a;letter-spacing:2px}
-.comic-lines{display:flex;flex-direction:column;gap:6px;min-height:44px;font-size:14px;line-height:1.6}
+.comic-lines{display:flex;flex-direction:column;gap:6px;min-height:44px;max-height:min(38vh,300px);overflow-y:auto;overscroll-behavior:contain;font-size:14px;line-height:1.6;scrollbar-width:thin}
+.comic-history{flex:none;margin-bottom:2px}
+.comic-history summary{cursor:pointer;font-size:12px;color:#8a6a4a;list-style:none;padding:4px 8px;text-align:center;border:1px dashed rgba(160,120,70,.45);border-radius:8px;background:rgba(255,250,235,.5);user-select:none}
+.comic-history summary::-webkit-details-marker{display:none}
+.comic-history[open] summary{margin-bottom:6px}
+.comic-history .comic-bubble{opacity:.72;font-size:13px}
 .comic-bubble{background:rgba(255,250,235,.9);border:1px solid rgba(160,120,70,.35);border-radius:10px;padding:7px 10px;color:#4a3a28}
 .comic-input-row{display:flex;gap:8px}
 .comic-input-row input{flex:1;border:1px solid rgba(160,120,70,.5);border-radius:8px;padding:8px 10px;font-size:14px;background:rgba(255,252,244,.9);color:#4a3a28}
@@ -343,7 +348,7 @@ Required attribution is included in the website's audio settings and in this sou
       </dialog>
     <div class="comic-dialog paper" id="comic-dialog" hidden>
   <div class="comic-monk-head"><span class="comic-monk-name">守门僧</span><button class="close-button" data-comic-close aria-label="关闭对话"><svg><use href="#i-close"/></svg></button></div>
-  <div class="comic-lines" id="comic-lines"></div>
+  <div class="comic-lines" id="comic-lines"><details class="comic-history" id="comic-history" hidden><summary>查看更早对话（0）</summary><div class="comic-history-list" id="comic-history-list"></div></details></div>
   <div class="comic-input-row"><input id="comic-input" type="text" maxlength="30" placeholder="问一句…"><button id="comic-send" type="button">问</button></div>
 </div>
 <dialog id="wish-dialog" class="paper wish-dialog"><button class="close-button" data-close aria-label="关闭心愿"><svg><use href="#i-close"/></svg></button><svg class="wish-lotus"><use href="#i-lotus"/></svg><p class="eyebrow">把心事交给风</p><h2>愿你所念，皆有回响</h2><p class="wish-description">写下一句心愿，留在自己的无量寺里。</p><form id="wish-form"><label class="sr-only" for="wish-input">你的心愿</label><textarea id="wish-input" maxlength="60" placeholder="愿家人平安，愿自己从容……" required></textarea><div class="wish-meta"><span>仅保存在此浏览器</span><span id="wish-length">0 / 60</span></div><button class="primary-button" type="submit">留一盏心灯 <span>↗</span></button></form><div id="saved-wish" hidden><span>你留给无量寺的心愿</span><p id="saved-wish-text"></p></div></dialog>
@@ -1065,7 +1070,21 @@ scene.traverse(function(o){
   }
   var dlg=document.getElementById('comic-dialog'),lines=document.getElementById('comic-lines'),
       input=document.getElementById('comic-input'),send=document.getElementById('comic-send');
-  function bubble(t,cls){var b=document.createElement('span');b.className='comic-bubble'+(cls?' '+cls:'');b.textContent=t;lines.appendChild(b);lines.scrollTop=lines.scrollHeight;return b;}
+  var hist=document.getElementById('comic-history'),histList=document.getElementById('comic-history-list');
+  function foldOld(){
+    var live=lines.querySelectorAll(':scope > .comic-bubble');
+    while(live.length>6){
+      var oldest=live[0];
+      if(histList.children.length===0){hist.hidden=false;}
+      histList.appendChild(oldest);
+      hist.querySelector('summary').textContent='查看更早对话（'+histList.children.length+'）';
+      live=lines.querySelectorAll(':scope > .comic-bubble');
+    }
+  }
+  function bubble(t,cls){
+    var b=document.createElement('span');b.className='comic-bubble'+(cls?' '+cls:'');
+    b.textContent=t;lines.appendChild(b);foldOld();lines.scrollTop=lines.scrollHeight;return b;
+  }
   var greeted=false;
   function openDlg(){
     dlg.hidden=false;
