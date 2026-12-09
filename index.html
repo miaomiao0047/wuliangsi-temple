@@ -1029,7 +1029,14 @@ scene.traverse(function(o){
   var avatar=createMonkAvatar();  // 与玩家同款3D人物，不加描边clone（否则静止描边与动画身体重叠成两人）
   avatar.traverse(function(c){if(c.isMesh)c.castShadow=true;});
   monk.add(avatar);
-  var motion=new MonkMotion(avatar);
+  // 静态姿势：双手合十 + 微微低头（直接摆骨骼，不用动画驱动，五官稳定不飘）
+  var bones={};avatar.traverse(function(o){if(o.isBone)bones[o.name]=o;});
+  if(bones.upperarmL)bones.upperarmL.rotation.set(.9,0,.9);
+  if(bones.upperarmR)bones.upperarmR.rotation.set(.9,0,-.9);
+  if(bones.forearmL)bones.forearmL.rotation.set(.9,0,.6);
+  if(bones.forearmR)bones.forearmR.rotation.set(.9,0,-.6);
+  if(bones.head)bones.head.rotation.x=.12;
+  if(bones.spine)bones.spine.rotation.x=.04;
   // 头顶漫画标题牌
   function titleSprite(text){
     var c=document.createElement('canvas');c.width=384;c.height=96;
@@ -1126,8 +1133,6 @@ scene.traverse(function(o){
     setInterval(function(){
       var dx=player.position.x-gx,dz=player.position.z-gz,d2=dx*dx+dz*dz;
       if(d2<11&&!autoDone){autoDone=true;storage.set('comic_auto_done',1);openDlg();}
-      motion.update(.4,{speed:0,time:performance.now()/1000});
-      motion.greetTime=1.5;  // 常驻合掌+微微低头（greet曲线峰值）
     },400);
   },2500);
   // 点击守门僧（capture阶段，独立于地面点击）
