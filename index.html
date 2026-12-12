@@ -172,9 +172,9 @@ Required attribution is included in the website's audio settings and in this sou
 @media(max-width:950px) and (orientation:landscape){
   button:not(:disabled):not(.locked){opacity:.9!important}
 }
-.comic-dialog{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);width:min(420px,86vw);max-height:min(62vh,520px);z-index:70;display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:14px;box-shadow:0 10px 34px rgba(30,20,8,.28);animation:comicIn .28s ease}
+.comic-dialog{position:fixed;right:20px;left:auto;bottom:96px;transform:none;width:min(360px,86vw);max-height:min(62vh,520px);z-index:70;display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:14px;box-shadow:0 10px 34px rgba(30,20,8,.28);animation:comicIn .28s ease}
 .comic-dialog[hidden]{display:none}
-@keyframes comicIn{from{opacity:0;transform:translateX(-50%) translateY(14px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+@keyframes comicIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
 .comic-monk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(90,60,30,.25);padding-bottom:6px}
 .comic-monk-head>span{text-shadow:0 1px 3px #fff9,0 0 6px #fff8}
 .comic-dialog .close-button{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;pointer-events:auto;z-index:2;position:relative}
@@ -1197,24 +1197,24 @@ scene.traverse(function(o){
   var greeted=false;
   // === 情境感知：守门僧知道你在哪儿，说到哪儿，推荐问题随地点变化 ===
   var SCENES=[
-    {n:'山门',x:4.6,z:24,r:8,say:'施主到了山门。跨过这道门，尘嚣便留在身后了。',q:['这山门有什么讲究？','寺里有哪些地方可去？']},
-    {n:'天王殿',x:0,z:16,r:9,say:'这是天王殿。弥勒含笑迎客，四天王按剑护法。',q:['弥勒为什么笑？','四大天王是谁？']},
-    {n:'大雄宝殿',x:0,z:-3.4,r:12,say:'眼前是大雄宝殿，全寺正殿。殿内供的是释迦牟尼佛。',q:['大雄宝殿供的是谁？','为什么要礼佛？']},
-    {n:'藏经楼',x:0,z:-31,r:10,say:'这里是藏经楼。经卷藏着，也等人来读。',q:['藏经楼里有哪些经？','推荐我先读哪部经？']},
-    {n:'观音殿',x:16.5,z:-29.8,r:9,say:'观音殿到了。若心有未决，可在此求一支签。',q:['观音菩萨是谁？','求签该怎么求？']},
-    {n:'地藏殿',x:-16.5,z:-29.8,r:9,say:'这是地藏殿。地藏菩萨发愿：地狱不空，誓不成佛。',q:['地藏菩萨的愿是什么？','什么叫回向？']},
-    {n:'放生池',x:20,z:18,r:9,say:'放生池边，鱼在水中，不知水；人在俗里，不知俗。',q:['放生有什么意义？','这池里的鱼是什么？']},
-    {n:'转经长廊',x:17.5,z:10,r:9,say:'转经长廊。一圈经筒，一遍真言。',q:['转经筒有什么用？','六字真言念什么？']},
-    {n:'鼓楼',x:-29,z:20.4,r:9,say:'鼓楼。鼓声催人早行，也催人早睡。',q:['寺院为什么有晨钟暮鼓？']},
-    {n:'梵钟亭',x:29,z:19.6,r:9,say:'梵钟亭。钟声一响，山谷回还，闻者烦恼轻。',q:['闻钟为什么能消烦恼？']},
-    {n:'辩经院',x:-29,z:-23.4,r:9,say:'辩经院。一掌落下，问的是经义，答的是自己。',q:['辩经是怎么一回事？']},
-    {n:'听禅堂',x:-22,z:5.2,r:9,say:'听禅堂。坐下来，听一段禅。',q:['禅是什么？','如何静坐？']},
-    {n:'般若亭',x:17,z:-6.4,r:8,say:'般若亭。歇一歇脚，看看山色。',q:['般若是什么意思？']},
-    {n:'晒经台',x:-1.6,z:73.2,r:10,say:'晒经台。山风翻动经页，晒的是经，落的是心上的尘。',q:['为什么晒经？']},
-    {n:'酥油灯房',x:-22,z:21.4,r:8,say:'酥油灯房。添一盏灯，灯多了不亮，心亮了才亮。',q:['供灯有什么寓意？']},
-    {n:'茶房',x:-13.2,z:15.2,r:8,say:'茶房。走累了，喝碗茶再走。',q:['禅茶一味是什么意思？']},
-    {n:'嘛呢石场',x:-27,z:29.5,r:9,say:'嘛呢石场。添一块石子，石头不说话，日子也是。',q:['嘛呢石是什么？']},
-    {n:'竹林小径',x:26.5,z:-17,r:9,say:'竹林小径。竹叶沙沙，风从不问它要去哪里。',q:['竹子为什么象征禅？']}
+    {n:'山门',x:4.6,z:24,r:8,say:'到了山门，入寺第一门。',q:['这山门有什么讲究？']},
+    {n:'天王殿',x:0,z:16,r:9,say:'天王殿。弥勒与四天王在此。',q:['四大天王是谁？']},
+    {n:'大雄宝殿',x:0,z:-3.4,r:12,say:'大雄宝殿，全寺正殿，供释迦牟尼佛。',q:['大雄宝殿供的是谁？']},
+    {n:'藏经楼',x:0,z:-31,r:10,say:'藏经楼，藏经、请经之处。',q:['藏经楼里有哪些经？']},
+    {n:'观音殿',x:16.5,z:-29.8,r:9,say:'观音殿，可求签。',q:['观音菩萨是谁？']},
+    {n:'地藏殿',x:-16.5,z:-29.8,r:9,say:'地藏殿，可诵经回向。',q:['地藏菩萨的愿是什么？']},
+    {n:'放生池',x:20,z:18,r:9,say:'放生池，可放生、观鱼。',q:['放生有什么意义？']},
+    {n:'转经长廊',x:17.5,z:10,r:9,say:'转经长廊，可转经筒。',q:['转经筒有什么用？']},
+    {n:'鼓楼',x:-29,z:20.4,r:9,say:'鼓楼，可击鼓。',q:['寺院为什么有晨钟暮鼓？']},
+    {n:'梵钟亭',x:29,z:19.6,r:9,say:'梵钟亭，可叩钟。',q:['闻钟为什么能消烦恼？']},
+    {n:'辩经院',x:-29,z:-23.4,r:9,say:'辩经院，可辩经问难。',q:['辩经是怎么一回事？']},
+    {n:'听禅堂',x:-22,z:5.2,r:9,say:'听禅堂，可听禅。',q:['禅是什么？']},
+    {n:'般若亭',x:17,z:-6.4,r:8,say:'般若亭，可歇脚观景。',q:['般若是什么意思？']},
+    {n:'晒经台',x:-1.6,z:73.2,r:10,say:'晒经台，可展卷晒经。',q:['为什么晒经？']},
+    {n:'酥油灯房',x:-22,z:21.4,r:8,say:'酥油灯房，可添灯。',q:['供灯有什么寓意？']},
+    {n:'茶房',x:-13.2,z:15.2,r:8,say:'茶房，可饮茶歇息。',q:['禅茶一味是什么意思？']},
+    {n:'嘛呢石场',x:-27,z:29.5,r:9,say:'嘛呢石场，可添嘛呢石。',q:['嘛呢石是什么？']},
+    {n:'竹林小径',x:26.5,z:-17,r:9,say:'竹林小径，可散步听风。',q:['竹子为什么象征禅？']},
   ];
   function currentScene(){
     var px=window.QLY.player.position.x,pz=window.QLY.player.position.z,best=null,bd=1e9;
@@ -1225,7 +1225,7 @@ scene.traverse(function(o){
   function renderPlace(sc){if(placeEl)placeEl.textContent=sc?sc.n:'寺中';}
   function renderSuggests(sc){
     if(!sugEl)return;sugEl.innerHTML='';
-    var qs=(sc?sc.q:[]).concat(['给我讲段佛经吧','这寺为什么叫无量寺？']);
+    var qs=sc?sc.q:[];
     qs.slice(0,4).forEach(function(q){
       var b=document.createElement('button');b.type='button';b.textContent=q;
       b.addEventListener('click',function(){if(asking)return;bubble('施主：'+q,'comic-me');askAI(q);});
@@ -1250,7 +1250,7 @@ scene.traverse(function(o){
     var sc=currentScene();renderPlace(sc);renderSuggests(sc);   // 每次打开都按当前位置刷新
     if(!greeted){
       greeted=true;
-      var h=sc?sc.say:'施主远道而来，先歇一歇。这无量寺依山而建，十八处胜境，小僧陪你慢慢走。';
+      var h=sc?sc.say:'施主，请进。';
       bubble(h);
     }
   }
@@ -1261,7 +1261,7 @@ scene.traverse(function(o){
   var asking=false;
   function askAI(q){
     if(asking)return;
-    if(!aiReady){bubble('引路僧正在入定，稍候再问。','comic-meta');initAI();return;}
+    if(!aiReady){bubble('稍候再问。','comic-meta');initAI();return;}
     asking=true;send.disabled=true;
     var out=bubble(''),answer='';
     var sys='你是无量寺山门的「引路僧」，一位博通三教经典、且对本寺每一处建筑了如指掌的得道高僧。访客可能问及：佛教诸经（《心经》《金刚经》《法华经》《华严经》《楞伽经》《阿含经》等）、道家真经（《道德经》《庄子》《列子》《黄庭经》等）、《易经》（含《周易》经传、象数义理）、《黄帝内经》（《素问》《灵枢》的养生与医理），也可能问本寺各处建筑的功能与来处。'
@@ -1301,11 +1301,11 @@ scene.traverse(function(o){
         }catch(e){
           var code=e&&e.error&&e.error.code||'';
           out.textContent=code==='quota_rate_limited'?'寺里香火太旺，稍后再问。':
-            code==='quota_exhausted'?'今日机缘已尽，明日再来。':'引路僧一时语塞，再问一次。';
+            code==='quota_exhausted'?'今日机缘已尽，明日再来。':'再问一次。';
           console.warn('AI对话失败',code||e);
         }finally{asking=false;send.disabled=false;}
       })();
-    }catch(e){out.textContent='引路僧暂时无法作答。';asking=false;send.disabled=false;}
+    }catch(e){out.textContent='暂无法作答。';asking=false;send.disabled=false;}
   }
   if(send)send.addEventListener('click',function(){
     var v=(input.value||'').trim();if(!v)return;
@@ -1329,19 +1329,19 @@ scene.traverse(function(o){
   var guideAsked=false;   // 引路问句只问一次，多次进出不重复追加
   function openGreet(){
     openDlg();                    // 首次气泡「施主，从何而来？」
-    if(!guideAsked){guideAsked=true;bubble('可需要小僧引路，带你走走这无量寺？','comic-meta');}
+    if(!guideAsked){guideAsked=true;bubble('要引路吗？','comic-meta');}
     guideRow.hidden=false;
   }
   function hideGuideRow(){guideRow.hidden=true;}
   yesBtn.addEventListener('click',function(){hideGuideRow();hasSummoned=true;startGuide();closeDlg();toast('引路僧已至你右前方 · 随你同行，停下即止');});
-  noBtn.addEventListener('click',function(){hideGuideRow();hasSummoned=true;stopGuide();closeDlg();toast('引路僧合十退下 · 走远后可在右下角唤他');});
+  noBtn.addEventListener('click',function(){hideGuideRow();hasSummoned=true;stopGuide();closeDlg();toast('已退下');});
 
   // 随行中：右下角浮动「请守门僧回」按钮
   var stopBtn=document.createElement('button');stopBtn.id='guide-stop';
   stopBtn.type='button';stopBtn.textContent='请引路僧回';
   stopBtn.style.cssText='position:fixed;right:16px;bottom:'+(window.IS_MOBILE?150:170)+'px;padding:8px 14px;border-radius:999px;border:1px solid rgba(214,190,140,.5);background:rgba(26,22,17,.72);color:#f4ecd8;font-size:12.5px;letter-spacing:.05em;cursor:pointer;z-index:65;display:none;backdrop-filter:blur(4px);';
   document.body.appendChild(stopBtn);
-  stopBtn.addEventListener('click',function(){stopGuide();toast('引路僧已回山门 · 需要引路时点右下角唤他');});
+  stopBtn.addEventListener('click',function(){stopGuide();toast('已回山门');});
   // 召回后：同位置出现「召唤引路僧」按钮，点之马上赶来
   var summonBtn=document.createElement('button');summonBtn.id='guide-summon';
   summonBtn.type='button';summonBtn.textContent='召唤引路僧';
@@ -1351,7 +1351,7 @@ scene.traverse(function(o){
   function summonMonk(){
     if(guide.follow)return;
     hasSummoned=true;guide.cooldown=0;startGuide();
-    toast('引路僧已在赶来 · 稍候片刻');
+    toast('这就来');
   }
   summonBtn.addEventListener('click',summonMonk);
   window.__summonMonk=summonMonk;   // 供验收
