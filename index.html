@@ -4319,6 +4319,8 @@ function endPointer(e){
   pointers.delete(e.pointerId);if(!pointers.size)gesture=null;
   if(wasSingle){
     pointer.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);raycaster.setFromCamera(pointer,camera);
+    // 点到守门僧：只弹对话框，不让玩家自动走过去（click handler 负责开对话框）
+    if(window.__comicMonk&&raycaster.intersectObject(window.__comicMonk,true).length){moveTarget=null;targetMarker.visible=false;return;}
     // 优先：点到凉亭耳机则听经
     const hp=raycaster.intersectObjects(headphoneHits,false);
     if(hp.length){toggleHeadphone();return;}
