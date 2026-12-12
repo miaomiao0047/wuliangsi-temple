@@ -1029,14 +1029,41 @@ scene.traverse(function(o){
   var avatar=createMonkAvatar();  // 与玩家同款3D人物，不加描边clone（否则静止描边与动画身体重叠成两人）
   avatar.traverse(function(c){if(c.isMesh)c.castShadow=true;});
   monk.add(avatar);
-  var motion=new MonkMotion(avatar);
   var bones={};avatar.traverse(function(o){if(o.isBone)bones[o.name]=o;});
-  // 合十迎客姿态：每帧在 motion.update 之后覆盖（sample 每帧 reset）
+  // 不用 MonkMotion 驱动骨骼：它会重置头/脸朝向，导致「五官漂浮、脸面不见」。
+  // 保持原静态姿态（head .12 / spine .04 是历史验证过的正确值），行走用小幅程序化摆动。
   function palmPose(){
     if(bones.upperarmL)bones.upperarmL.rotation.set(.9,0,.9);
     if(bones.upperarmR)bones.upperarmR.rotation.set(.9,0,-.9);
     if(bones.forearmL)bones.forearmL.rotation.set(.9,0,.6);
     if(bones.forearmR)bones.forearmR.rotation.set(.9,0,-.6);
+  }
+  function fixFace(){
+    if(bones.head){bones.head.rotation.x=.12;bones.head.rotation.z=0;}
+    if(bones.spine)bones.spine.rotation.x=.04;
+  }
+  var walkT=0;
+  // 静止：合十 + 微低头 + 呼吸起伏 + 头轻摆（只动头 yaw 与呼吸，绝不破坏脸面贴合）
+  function poseIdle(elapsed){
+    palmPose();fixFace();
+    if(bones.head)bones.head.rotation.y=Math.sin(elapsed*.4)*.12;
+    if(bones.hips)bones.hips.position.y=Math.sin(elapsed*1.2)*.012;
+    if(bones.thighL)bones.thighL.rotation.x=0;
+    if(bones.thighR)bones.thighR.rotation.x=0;
+    if(bones.shinL)bones.shinL.rotation.x=0;
+    if(bones.shinR)bones.shinR.rotation.x=0;
+  }
+  // 行走：合十与微低头不变，仅双腿小幅交替摆动 + 身体轻起伏
+  function poseWalk(dt,elapsed){
+    walkT+=dt*7;
+    palmPose();fixFace();
+    if(bones.head)bones.head.rotation.y=Math.sin(elapsed*.6)*.06;
+    var s=Math.sin(walkT);
+    if(bones.thighL)bones.thighL.rotation.x=s*.32;
+    if(bones.thighR)bones.thighR.rotation.x=-s*.32;
+    if(bones.shinL)bones.shinL.rotation.x=Math.max(0,s)*.42;
+    if(bones.shinR)bones.shinR.rotation.x=Math.max(0,-s)*.42;
+    if(bones.hips)bones.hips.position.y=Math.abs(Math.cos(walkT))*.03;
   }
   // 头顶漫画标题牌（可换字：守门僧 ↔ 引路僧）
   var plateC=document.createElement('canvas');plateC.width=384;plateC.height=96;
@@ -1089,23 +1116,22 @@ scene.traverse(function(o){
     var dx=px-monk.position.x,dz=pz-monk.position.z,dist=Math.hypot(dx,dz);
     guide.cooldown=Math.max(0,guide.cooldown-dt);
     if(guide.state==='post'){
-      motion.update(dt,{speed:0,time:elapsed});palmPose();
-      if(bones.head)bones.head.rotation.y=Math.sin(elapsed*.4)*.12;
+      poseIdle(elapsed);
       monk.rotation.y=Math.PI;   // 面向来客(+Z)
       if(!guide.follow&&dist<APPROACH_D&&guide.cooldown===0)guide.state='approach';
       return;
     }
     if(guide.state==='approach'){
       var arrived=dist<=GREET_D?true:monkWalkToward(px,pz,dt);
-      motion.update(dt,{speed:arrived?0:0.85,time:elapsed});
+      if(arrived)poseIdle(elapsed);else poseWalk(dt,elapsed);
       if(arrived){
-        facePlayer();palmPose();motion.greet();
+        facePlayer();
         guide.state='greet';openGreet();
       }
       return;
     }
     if(guide.state==='greet'){
-      motion.update(dt,{speed:0,time:elapsed});palmPose();facePlayer();
+      poseIdle(elapsed);facePlayer();
       if(dist>GREET_D+1.4){guide.state='return';guide.cooldown=60;}
       return;
     }
@@ -1128,13 +1154,13 @@ scene.traverse(function(o){
       }
       var tdist=Math.hypot(tx-monk.position.x,tz-monk.position.z);
       var walking=tdist>0.25&&!monkWalkToward(tx,tz,dt);
-      motion.update(dt,{speed:walking?0.85:0,time:elapsed});
-      if(tdist<=0.25){facePlayer();palmPose();}
+      if(walking)poseWalk(dt,elapsed);else poseIdle(elapsed);
+      if(tdist<=0.25)facePlayer();
       return;
     }
     if(guide.state==='return'){
       var back=monkWalkToward(gx,gz,dt);
-      motion.update(dt,{speed:back?0:0.85,time:elapsed});
+      if(back)poseIdle(elapsed);else poseWalk(dt,elapsed);
       if(back){monk.rotation.y=Math.PI;guide.state='post';}
       return;
     }
