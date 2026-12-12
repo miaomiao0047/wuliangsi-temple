@@ -1084,7 +1084,7 @@ scene.traverse(function(o){
     var target=headingForDirection(dx,dz);
     monk.rotation.y+=angleDifference(target,monk.rotation.y)*Math.min(1,dt*6);
   }
-  function startGuide(){guide.follow=true;guide.state='guide';trail=[];guide.lastMove={ok:false};setPlate('引 路 僧');}
+  function startGuide(){guide.follow=true;guide.state='guide';guide.cooldown=0;trail=[];guide.lastMove={ok:false};setPlate('引 路 僧');}
   function stopGuide(){guide.follow=false;guide.state='return';guide.cooldown=90;setPlate('守 门 僧');}
   // 骨骼动画：走动迈腿摆臂，驻足双手合十+微微低头（greeting 权重随走动淡出）
   function stepMonkAnim(dt,elapsed,speed){
@@ -1115,21 +1115,12 @@ scene.traverse(function(o){
     }
     if(guide.state==='guide'){
       if(!guide.follow){guide.state='return';stepMonkAnim(dt,elapsed,0);return;}
-      // 记录轨迹（只存移动，静止不推，避免追到身上）
-      var moved=!guide.lastMove.ok||Math.hypot(px-guide.lastMove.x,pz-guide.lastMove.z)>0.08;
-      if(moved){trail.push({x:px,z:pz});if(trail.length>240)trail.shift();guide.lastMove={x:px,z:pz,ok:true};}
-      // 目标 = 沿来路退 FOLLOW 米；轨迹不足时退到玩家身后
-      var tx=px,tz=pz,acc=0;
-      if(trail.length>=2){
-        for(var i=trail.length-1;i>0;i--){
-          var sx=trail[i].x-trail[i-1].x,sz=trail[i].z-trail[i-1].z,seg=Math.hypot(sx,sz);
-          if(acc+seg>=FOLLOW){var need=FOLLOW-acc,f=seg>0?need/seg:0;tx=trail[i].x-sx*f;tz=trail[i].z-sz*f;break;}
-          acc+=seg;tx=trail[i-1].x;tz=trail[i-1].z;
-        }
-      }else{
-        var ry=player.rotation.y||0;
-        tx=px+Math.sin(ry)*FOLLOW;tz=pz+Math.cos(ry)*FOLLOW;
-      }
+      // 右前方站位：玩家面朝 forward=(-sin,-cos)，其右方 right=(cos,-sin)
+      // 目标 = 玩家 + forward*2.0 + right*1.6，随玩家转向/移动持续保持该相对位置
+      var ry=player.rotation.y||0;
+      var fx=-Math.sin(ry),fz=-Math.cos(ry);
+      var rx=Math.cos(ry),rz=-Math.sin(ry);
+      var tx=px+fx*2.0+rx*1.6, tz=pz+fz*2.0+rz*1.6;
       var gsp=monkWalkToward(tx,tz,dt);
       if(gsp>0)stepMonkAnim(dt,elapsed,gsp);else{facePlayer(dt);stepMonkAnim(dt,elapsed,0);}
       return;
@@ -1260,7 +1251,7 @@ scene.traverse(function(o){
     guideRow.hidden=false;
   }
   function hideGuideRow(){guideRow.hidden=true;}
-  yesBtn.addEventListener('click',function(){hideGuideRow();startGuide();closeDlg();toast('守门僧随你同行 · 停下即止，不会跟得太近');});
+  yesBtn.addEventListener('click',function(){hideGuideRow();hasSummoned=true;startGuide();closeDlg();toast('引路僧已至你右前方 · 随你同行，停下即止');});
   noBtn.addEventListener('click',function(){hideGuideRow();stopGuide();closeDlg();toast('守门僧合十退下 · 若需引路，回山门唤他一声');});
 
   // 随行中：右下角浮动「请守门僧回」按钮
@@ -1268,8 +1259,24 @@ scene.traverse(function(o){
   stopBtn.type='button';stopBtn.textContent='请守门僧回';
   stopBtn.style.cssText='position:fixed;right:16px;bottom:'+(window.IS_MOBILE?150:170)+'px;padding:8px 14px;border-radius:999px;border:1px solid rgba(214,190,140,.5);background:rgba(26,22,17,.72);color:#f4ecd8;font-size:12.5px;letter-spacing:.05em;cursor:pointer;z-index:65;display:none;backdrop-filter:blur(4px);';
   document.body.appendChild(stopBtn);
-  stopBtn.addEventListener('click',function(){stopBtn.style.display='none';stopGuide();toast('守门僧已回山门 · 有需要再唤他');});
-  setInterval(function(){stopBtn.style.display=guide.follow?'block':'none';},500);
+  stopBtn.addEventListener('click',function(){stopGuide();toast('守门僧已回山门 · 需要引路时点右下角唤他');});
+  // 召回后：同位置出现「召唤引路僧」按钮，点之马上赶来
+  var summonBtn=document.createElement('button');summonBtn.id='guide-summon';
+  summonBtn.type='button';summonBtn.textContent='召唤引路僧';
+  summonBtn.style.cssText=stopBtn.style.cssText;
+  document.body.appendChild(summonBtn);
+  var hasSummoned=false;   // 用过引路服务后才显示召唤按钮，避免新访客一进门就看到
+  function summonMonk(){
+    if(guide.follow)return;
+    hasSummoned=true;guide.cooldown=0;startGuide();
+    toast('引路僧已在赶来 · 稍候片刻');
+  }
+  summonBtn.addEventListener('click',summonMonk);
+  window.__summonMonk=summonMonk;   // 供验收
+  setInterval(function(){
+    stopBtn.style.display=guide.follow?'block':'none';
+    summonBtn.style.display=(!guide.follow&&hasSummoned)?'block':'none';
+  },500);
 
   // 点击守门僧（capture阶段，独立于地面点击）：靠近即可搭话
   var rc=new THREE.Raycaster(),pv=new THREE.Vector2();
