@@ -1055,27 +1055,34 @@ scene.traverse(function(o){
   window.__comicMonk=monk;  // 供点击检测
   // ===== 引路状态机：post（岗上）→ approach（迎上）→ greet（问询）→ guide（随行）/ return（回岗）=====
   var FOLLOW=3.2, GREET_D=2.2, APPROACH_D=7.0, LEAVE_D=16.0;
-  var guide={state:'post',follow:false,cooldown:0,lastMove:{ok:false},t:0};
+  var guide={state:'post',follow:false,cooldown:0,lastMove:{ok:false},t:0,bias:0,stuck:0};
   var trail=[];
   // 朝目标点走去（带障碍绕行）；到达返回 true。返回实际步速（0=未动/已到）。
   function monkWalkToward(tx,tz,dt){
     var dx=tx-monk.position.x,dz=tz-monk.position.z,d=Math.hypot(dx,dz);
-    if(d<0.12)return 0;
+    if(d<0.12){guide.bias=0;guide.stuck=0;return 0;}
     var base=Math.atan2(dz,dx),spd=Math.min(0.9,0.6+d*2.5);
+    // 绕行侧记忆：锁定首次选中的一侧，不来回翻转（避免贴障碍左右横跳）
     var angles=[0,.4,-.4,.8,-.8,1.2,-1.2,1.7,-1.7];
+    if(guide.bias){var rest=angles.slice(1).sort(function(a,b){return Math.abs(a-guide.bias)-Math.abs(b-guide.bias);});angles=[0].concat(rest);}
     for(var i=0;i<angles.length;i++){
       var a=base+angles[i],vx=Math.cos(a),vz=Math.sin(a),ok=true;
       for(var q=.2;q<=.6;q+=.2){if(!canStand(monk.position.x+vx*q,monk.position.z+vz*q)){ok=false;break;}}
       if(!ok)continue;
       var step=Math.min(spd*dt,.11),nx=monk.position.x+vx*step,nz=monk.position.z+vz*step;
       if(canStand(nx,nz)){
+        var ox=monk.position.x,oz=monk.position.z;
         monk.position.x=nx;monk.position.z=nz;
         monk.position.y=groundHeight(nx,nz);
-        // 面朝移动方向（avatar 面朝 -Z，headingForDirection 即正确 yaw）
         monk.rotation.y=headingForDirection(vx,vz);
-        return spd;
+        if(!guide.bias&&angles[i]!==0)guide.bias=angles[i];  // 只锁定一次，不再随帧改变
+        guide.stuck=0;
+        return Math.hypot(nx-ox,nz-oz)/Math.max(dt,.001);   // 实际位移速度，遇阻即 0
       }
     }
+    // 全方向被挡：站定，清 bias 重新选侧，但腿不动（不空蹬）
+    guide.stuck++;
+    if(guide.stuck>10){guide.bias=0;guide.stuck=0;}
     return 0;
   }
   function facePlayer(dt){
@@ -1098,14 +1105,14 @@ scene.traverse(function(o){
     var dx=px-monk.position.x,dz=pz-monk.position.z,dist=Math.hypot(dx,dz);
     guide.cooldown=Math.max(0,guide.cooldown-dt);
     if(guide.state==='post'){
-      if(!guide.follow&&dist<APPROACH_D&&guide.cooldown===0)guide.state='approach';
+      // 不主动迎上：守门僧守在岗位，走近仅可点击/对话；走到右前方只由召唤触发
       facePlayer(dt);stepMonkAnim(dt,elapsed,0);
       return;
     }
     if(guide.state==='approach'){
-      var sp=(dist<=GREET_D)?0:monkWalkToward(px,pz,dt);
+      // 保留状态兼容，但入口已关闭（召唤直接 startGuide），仅当距离已很近才问候
       if(dist<=GREET_D){guide.state='greet';openGreet();}
-      if(sp>0)stepMonkAnim(dt,elapsed,sp);else{facePlayer(dt);stepMonkAnim(dt,elapsed,0);}
+      facePlayer(dt);stepMonkAnim(dt,elapsed,0);
       return;
     }
     if(guide.state==='greet'){
@@ -1252,7 +1259,7 @@ scene.traverse(function(o){
   }
   function hideGuideRow(){guideRow.hidden=true;}
   yesBtn.addEventListener('click',function(){hideGuideRow();hasSummoned=true;startGuide();closeDlg();toast('引路僧已至你右前方 · 随你同行，停下即止');});
-  noBtn.addEventListener('click',function(){hideGuideRow();stopGuide();closeDlg();toast('守门僧合十退下 · 若需引路，回山门唤他一声');});
+  noBtn.addEventListener('click',function(){hideGuideRow();hasSummoned=true;stopGuide();closeDlg();toast('守门僧合十退下 · 走远后可在右下角唤他');});
 
   // 随行中：右下角浮动「请守门僧回」按钮
   var stopBtn=document.createElement('button');stopBtn.id='guide-stop';
@@ -1275,7 +1282,10 @@ scene.traverse(function(o){
   window.__summonMonk=summonMonk;   // 供验收
   setInterval(function(){
     stopBtn.style.display=guide.follow?'block':'none';
-    summonBtn.style.display=(!guide.follow&&hasSummoned)?'block':'none';
+    // 离开视线（距离>12米）才提示召唤；在附近不提示
+    var mx=window.__comicMonk.position.x,mz=window.__comicMonk.position.z;
+    var far=Math.hypot(window.QLY.player.position.x-mx,window.QLY.player.position.z-mz)>12;
+    summonBtn.style.display=(!guide.follow&&hasSummoned&&far)?'block':'none';
   },500);
 
   // 点击守门僧（capture阶段，独立于地面点击）：靠近即可搭话
@@ -1284,7 +1294,7 @@ scene.traverse(function(o){
     if(dlg.hidden===false)return;
     pv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
     rc.setFromCamera(pv,camera);
-    if(rc.intersectObject(monk,true).length){openDlg();}
+    if(rc.intersectObject(monk,true).length){openDlg();guideRow.hidden=false;}
   },true);
   setTimeout(initAI,4000);
 })();
