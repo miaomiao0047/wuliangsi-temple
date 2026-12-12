@@ -1035,17 +1035,19 @@ scene.traverse(function(o){
   // 模块已改为跳过骨骼后代，骨架网格永不合并，动画从此安全。
   var motion=new MonkMotion(avatar);
   var walkPhase=0,walkW=0;
-  // 头顶漫画标题牌（可换字：守门僧 ↔ 引路僧）
-  var plateC=document.createElement('canvas');plateC.width=384;plateC.height=96;
+  // 头顶小圆牌：半透明圆形底 + 可换字（守门僧 ↔ 引路僧）
+  var plateC=document.createElement('canvas');plateC.width=256;plateC.height=256;
   var plateTex=new THREE.CanvasTexture(plateC);plateTex.colorSpace=THREE.SRGBColorSpace;
   var plate=new THREE.Sprite(new THREE.SpriteMaterial({map:plateTex,transparent:true,depthWrite:false}));
-  plate.scale.set(1.9,.48,1);plate.position.set(0,2.18,0);monk.add(plate);
+  plate.scale.set(.56,.56,1);plate.position.set(0,1.9,0);monk.add(plate);
   function drawPlate(t){
-    var x=plateC.getContext('2d');x.clearRect(0,0,384,96);
-    x.fillStyle='rgba(246,237,216,.94)';x.fillRect(0,0,384,96);
-    x.strokeStyle='#8f3628';x.lineWidth=3;x.strokeRect(3,3,378,90);
-    x.font='bold 42px "STKaiti","KaiTi",serif';x.textAlign='center';x.textBaseline='middle';
-    x.fillStyle='#5a2a12';x.fillText(t,192,50);
+    var label=String(t||'').replace(/\s+/g,'');   // 圆内紧凑排字，去空格
+    var x=plateC.getContext('2d');x.clearRect(0,0,256,256);
+    x.beginPath();x.arc(128,128,118,0,Math.PI*2);
+    x.fillStyle='rgba(246,237,216,.55)';x.fill();       // 半透明底，能透出背景
+    x.strokeStyle='rgba(143,54,40,.78)';x.lineWidth=6;x.stroke();
+    x.font='bold 72px "STKaiti","KaiTi",serif';x.textAlign='center';x.textBaseline='middle';
+    x.fillStyle='#5a2a12';x.fillText(label,128,132);
     plateTex.needsUpdate=true;
   }
   drawPlate('守 门 僧');
