@@ -1041,18 +1041,17 @@ scene.traverse(function(o){
   // 模块已改为跳过骨骼后代，骨架网格永不合并，动画从此安全。
   var motion=new MonkMotion(avatar);
   var walkPhase=0,walkW=0;
-  // 头顶名牌：与访客头顶名签同款横条形状，字更大更清晰
+  // 头顶名牌：严格照抄访客 makeTextSprite 的参数（透明底、28px、scale 2.6×.5、y=1.4），仅保留换字
   var plateC=document.createElement('canvas');plateC.width=512;plateC.height=96;
-  var plateTex=new THREE.CanvasTexture(plateC);plateTex.colorSpace=THREE.SRGBColorSpace;
+  var plateTex=new THREE.CanvasTexture(plateC);
   var plate=new THREE.Sprite(new THREE.SpriteMaterial({map:plateTex,transparent:true,depthWrite:false}));
-  plate.scale.set(2.6,.5,1);plate.position.set(0,1.95,0);monk.add(plate);
+  plate.scale.set(2.6,.5,1);plate.position.set(0,1.4,0);monk.add(plate);
   function drawPlate(t){
     var label=String(t||'').replace(/\s+/g,'');
     var x=plateC.getContext('2d');x.clearRect(0,0,512,96);
-    x.fillStyle='rgba(255,248,225,.94)';x.fillRect(0,0,512,96);
-    x.font='bold 46px "STKaiti","KaiTi",serif';x.textAlign='center';x.textBaseline='middle';
-    x.lineWidth=4;x.strokeStyle='rgba(90,58,26,.35)';x.strokeText(label,256,50);
-    x.fillStyle='#4a2a10';x.fillText(label,256,50);
+    x.fillStyle='rgba(255,248,225,.92)';
+    x.font='28px "STKaiti","KaiTi",serif';x.textAlign='center';x.textBaseline='middle';
+    x.fillText(label,256,48);
     plateTex.needsUpdate=true;
   }
   drawPlate('守 门 僧');
