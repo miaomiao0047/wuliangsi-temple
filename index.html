@@ -178,6 +178,11 @@ Required attribution is included in the website's audio settings and in this sou
 .comic-monk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(90,60,30,.25);padding-bottom:6px}
 .comic-dialog .close-button{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;pointer-events:auto;z-index:2;position:relative}
 .comic-monk-name{font-family:"STKaiti","KaiTi",serif;font-weight:700;font-size:16px;color:#5a3a1a;letter-spacing:2px}
+.comic-place{margin-left:auto;font-size:10.5px;letter-spacing:1px;color:#8a7a5e;background:#efe7d3a8;border-radius:12px;padding:3px 9px;white-space:nowrap}
+.comic-suggests{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0}
+.comic-suggests button{font-size:11.5px;letter-spacing:.3px;color:#6b4a2a;background:#f1ead9d9;border:1px solid #b9a47999;border-radius:14px;padding:6px 11px;cursor:pointer;transition:background .2s}
+.comic-suggests button:hover{background:#e6dbc2}
+@media(max-width:640px){.comic-suggests button{font-size:11px;padding:6px 9px}}
 .comic-lines{display:flex;flex-direction:column;gap:6px;min-height:44px;max-height:min(38vh,300px);overflow-y:auto;overscroll-behavior:contain;font-size:14px;line-height:1.6;scrollbar-width:thin}
 .comic-history{flex:none;margin-bottom:2px}
 .comic-history summary{cursor:pointer;font-size:12px;color:#8a6a4a;list-style:none;padding:4px 8px;text-align:center;border:1px dashed rgba(160,120,70,.45);border-radius:8px;background:rgba(255,250,235,.5);user-select:none}
@@ -347,8 +352,9 @@ Required attribution is included in the website's audio settings and in this sou
     </section><section class="settings-section"><h3>眼前的风景</h3><label class="setting-row"><span>飘落的秋叶</span><input id="leaves-toggle" type="checkbox" role="switch" checked></label><label class="setting-row"><span>画面品质</span><select id="quality-select" aria-label="画面品质"><option value="auto">自适应</option><option value="high">高清</option><option value="low">流畅</option></select></label><label class="setting-row"><span>行者称呼</span><input id="nickname" type="text" maxlength="8" value="自在行者" aria-label="行者称呼"></label></section><details class="help-details"><summary>如何在无量寺漫步</summary><p>点击地面，小和尚会走向那里。按住拖动可以环顾四周，滚动鼠标滚轮可以拉近或拉远。也可以用 WASD / 方向键行走，按 1 合掌、2 跪拜、4 念珠、5 上香、6 听心经、7 听禅、8 下一集。手机上可轻点行走、拖动环视、双指缩放。</p></details><details class="help-details"><summary>关于这座无量寺</summary><p class="about-text">无量寺以塞外风格随心创作。是作者心中：菩提本无树，明镜亦非台的一方禅意天地。<br>本作品为独立艺术创作，和所有寺院以及管理单位无任何关联，并非官方项目。<br>版权归属：505929816@qq.com<br>作者法号：游子</p></details>
       </dialog>
     <div class="comic-dialog paper" id="comic-dialog" hidden>
-  <div class="comic-monk-head"><span class="comic-monk-name">守门僧</span><button class="close-button" data-comic-close aria-label="关闭对话"><svg><use href="#i-close"/></svg></button></div>
+  <div class="comic-monk-head"><span class="comic-monk-name">守门僧</span><span class="comic-place" id="comic-place">山门</span><button class="close-button" data-comic-close aria-label="关闭对话"><svg><use href="#i-close"/></svg></button></div>
   <div class="comic-lines" id="comic-lines"><details class="comic-history" id="comic-history" hidden><summary>查看更早对话（0）</summary><div class="comic-history-list" id="comic-history-list"></div></details></div>
+  <div class="comic-suggests" id="comic-suggests"></div>
   <div class="comic-input-row"><input id="comic-input" type="text" maxlength="30" placeholder="问一句…"><button id="comic-send" type="button">问</button></div>
 </div>
 <dialog id="wish-dialog" class="paper wish-dialog"><button class="close-button" data-close aria-label="关闭心愿"><svg><use href="#i-close"/></svg></button><svg class="wish-lotus"><use href="#i-lotus"/></svg><p class="eyebrow">把心事交给风</p><h2>愿你所念，皆有回响</h2><p class="wish-description">写下一句心愿，留在自己的无量寺里。</p><form id="wish-form"><label class="sr-only" for="wish-input">你的心愿</label><textarea id="wish-input" maxlength="60" placeholder="愿家人平安，愿自己从容……" required></textarea><div class="wish-meta"><span>仅保存在此浏览器</span><span id="wish-length">0 / 60</span></div><button class="primary-button" type="submit">留一盏心灯 <span>↗</span></button></form><div id="saved-wish" hidden><span>你留给无量寺的心愿</span><p id="saved-wish-text"></p></div></dialog>
@@ -1035,19 +1041,18 @@ scene.traverse(function(o){
   // 模块已改为跳过骨骼后代，骨架网格永不合并，动画从此安全。
   var motion=new MonkMotion(avatar);
   var walkPhase=0,walkW=0;
-  // 头顶小圆牌：半透明圆形底 + 可换字（守门僧 ↔ 引路僧）
-  var plateC=document.createElement('canvas');plateC.width=256;plateC.height=256;
+  // 头顶名牌：与访客头顶名签同款横条形状，字更大更清晰
+  var plateC=document.createElement('canvas');plateC.width=512;plateC.height=96;
   var plateTex=new THREE.CanvasTexture(plateC);plateTex.colorSpace=THREE.SRGBColorSpace;
   var plate=new THREE.Sprite(new THREE.SpriteMaterial({map:plateTex,transparent:true,depthWrite:false}));
-  plate.scale.set(.56,.56,1);plate.position.set(0,1.9,0);monk.add(plate);
+  plate.scale.set(2.6,.5,1);plate.position.set(0,1.95,0);monk.add(plate);
   function drawPlate(t){
-    var label=String(t||'').replace(/\s+/g,'');   // 圆内紧凑排字，去空格
-    var x=plateC.getContext('2d');x.clearRect(0,0,256,256);
-    x.beginPath();x.arc(128,128,118,0,Math.PI*2);
-    x.fillStyle='rgba(246,237,216,.55)';x.fill();       // 半透明底，能透出背景
-    x.strokeStyle='rgba(143,54,40,.78)';x.lineWidth=6;x.stroke();
-    x.font='bold 72px "STKaiti","KaiTi",serif';x.textAlign='center';x.textBaseline='middle';
-    x.fillStyle='#5a2a12';x.fillText(label,128,132);
+    var label=String(t||'').replace(/\s+/g,'');
+    var x=plateC.getContext('2d');x.clearRect(0,0,512,96);
+    x.fillStyle='rgba(255,248,225,.94)';x.fillRect(0,0,512,96);
+    x.font='bold 46px "STKaiti","KaiTi",serif';x.textAlign='center';x.textBaseline='middle';
+    x.lineWidth=4;x.strokeStyle='rgba(90,58,26,.35)';x.strokeText(label,256,50);
+    x.fillStyle='#4a2a10';x.fillText(label,256,50);
     plateTex.needsUpdate=true;
   }
   drawPlate('守 门 僧');
@@ -1122,6 +1127,16 @@ scene.traverse(function(o){
     }
     if(guide.state==='guide'){
       if(!guide.follow){guide.state='return';stepMonkAnim(dt,elapsed,0);return;}
+      // 随行讲解：到一处新场景，对话框开着就说一句（关着不打扰），不重复
+      if(window.__sceneName&&window.__sceneTick){
+        window.__sceneTick();
+        var sn=window.__sceneName();
+        if(sn!==guide.lastScene){
+          guide.lastScene=sn;
+          var dlgEl=document.getElementById('comic-dialog');
+          if(dlgEl&&!dlgEl.hidden&&window.__monkSayScene)window.__monkSayScene(sn);
+        }
+      }
       // 右前方站位：玩家面朝 forward=(-sin,-cos)，其右方 right=(cos,-sin)
       // 目标 = 玩家 + forward*2.0 + right*1.6，随玩家转向/移动持续保持该相对位置
       var ry=player.rotation.y||0;
@@ -1174,10 +1189,64 @@ scene.traverse(function(o){
     b.textContent=t;lines.appendChild(b);foldOld();lines.scrollTop=lines.scrollHeight;return b;
   }
   var greeted=false;
+  // === 情境感知：守门僧知道你在哪儿，说到哪儿，推荐问题随地点变化 ===
+  var SCENES=[
+    {n:'山门',x:4.6,z:24,r:8,say:'施主到了山门。跨过这道门，尘嚣便留在身后了。',q:['这山门有什么讲究？','寺里有哪些地方可去？']},
+    {n:'天王殿',x:0,z:16,r:9,say:'这是天王殿。弥勒含笑迎客，四天王按剑护法。',q:['弥勒为什么笑？','四大天王是谁？']},
+    {n:'大雄宝殿',x:0,z:-3.4,r:12,say:'眼前是大雄宝殿，全寺正殿。殿内供的是释迦牟尼佛。',q:['大雄宝殿供的是谁？','为什么要礼佛？']},
+    {n:'藏经楼',x:0,z:-31,r:10,say:'这里是藏经楼。经卷藏着，也等人来读。',q:['藏经楼里有哪些经？','推荐我先读哪部经？']},
+    {n:'观音殿',x:16.5,z:-29.8,r:9,say:'观音殿到了。若心有未决，可在此求一支签。',q:['观音菩萨是谁？','求签该怎么求？']},
+    {n:'地藏殿',x:-16.5,z:-29.8,r:9,say:'这是地藏殿。地藏菩萨发愿：地狱不空，誓不成佛。',q:['地藏菩萨的愿是什么？','什么叫回向？']},
+    {n:'放生池',x:20,z:18,r:9,say:'放生池边，鱼在水中，不知水；人在俗里，不知俗。',q:['放生有什么意义？','这池里的鱼是什么？']},
+    {n:'转经长廊',x:17.5,z:10,r:9,say:'转经长廊。一圈经筒，一遍真言。',q:['转经筒有什么用？','六字真言念什么？']},
+    {n:'鼓楼',x:-29,z:20.4,r:9,say:'鼓楼。鼓声催人早行，也催人早睡。',q:['寺院为什么有晨钟暮鼓？']},
+    {n:'梵钟亭',x:29,z:19.6,r:9,say:'梵钟亭。钟声一响，山谷回还，闻者烦恼轻。',q:['闻钟为什么能消烦恼？']},
+    {n:'辩经院',x:-29,z:-23.4,r:9,say:'辩经院。一掌落下，问的是经义，答的是自己。',q:['辩经是怎么一回事？']},
+    {n:'听禅堂',x:-22,z:5.2,r:9,say:'听禅堂。坐下来，听一段禅。',q:['禅是什么？','如何静坐？']},
+    {n:'般若亭',x:17,z:-6.4,r:8,say:'般若亭。歇一歇脚，看看山色。',q:['般若是什么意思？']},
+    {n:'晒经台',x:-1.6,z:73.2,r:10,say:'晒经台。山风翻动经页，晒的是经，落的是心上的尘。',q:['为什么晒经？']},
+    {n:'酥油灯房',x:-22,z:21.4,r:8,say:'酥油灯房。添一盏灯，灯多了不亮，心亮了才亮。',q:['供灯有什么寓意？']},
+    {n:'茶房',x:-13.2,z:15.2,r:8,say:'茶房。走累了，喝碗茶再走。',q:['禅茶一味是什么意思？']},
+    {n:'嘛呢石场',x:-27,z:29.5,r:9,say:'嘛呢石场。添一块石子，石头不说话，日子也是。',q:['嘛呢石是什么？']},
+    {n:'竹林小径',x:26.5,z:-17,r:9,say:'竹林小径。竹叶沙沙，风从不问它要去哪里。',q:['竹子为什么象征禅？']}
+  ];
+  function currentScene(){
+    var px=window.QLY.player.position.x,pz=window.QLY.player.position.z,best=null,bd=1e9;
+    for(var i=0;i<SCENES.length;i++){var s=SCENES[i],d=Math.hypot(px-s.x,pz-s.z);if(d<s.r&&d<bd){bd=d;best=s;}}
+    return best;
+  }
+  var placeEl=document.getElementById('comic-place'),sugEl=document.getElementById('comic-suggests');
+  function renderPlace(sc){if(placeEl)placeEl.textContent=sc?sc.n:'寺中';}
+  function renderSuggests(sc){
+    if(!sugEl)return;sugEl.innerHTML='';
+    var qs=(sc?sc.q:[]).concat(['给我讲段佛经吧','这寺为什么叫无量寺？']);
+    qs.slice(0,4).forEach(function(q){
+      var b=document.createElement('button');b.type='button';b.textContent=q;
+      b.addEventListener('click',function(){if(asking)return;bubble('施主：'+q,'comic-me');askAI(q);});
+      sugEl.appendChild(b);
+    });
+  }
+  var lastSceneName='';   // 随行时每到一处讲一次，不重复
+  function sceneTick(){
+    var sc=currentScene();
+    if(!sc)return;
+    if(sc.n!==lastSceneName){lastSceneName=sc.n;renderPlace(sc);renderSuggests(sc);}
+  }
+  window.__sceneName=function(){var s=currentScene();return s?s.n:'寺中';};
+  window.__sceneTick=sceneTick;
+  window.__monkSayScene=function(name){
+    for(var i=0;i<SCENES.length;i++){if(SCENES[i].n===name){bubble(SCENES[i].say,'comic-meta');renderSuggests(SCENES[i]);return true;}}
+    return false;
+  };
   function openDlg(){
     dlg.hidden=false;
     var rh=document.getElementById('rest-hint');if(rh)rh.hidden=true;
-    if(!greeted){greeted=true;bubble('施主，从何而来？');}
+    var sc=currentScene();renderPlace(sc);renderSuggests(sc);   // 每次打开都按当前位置刷新
+    if(!greeted){
+      greeted=true;
+      var h=sc?sc.say:'施主远道而来，先歇一歇。这无量寺依山而建，十八处胜境，小僧陪你慢慢走。';
+      bubble(h);
+    }
   }
   function closeDlg(){
     dlg.hidden=true;
