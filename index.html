@@ -1020,7 +1020,7 @@ scene.traverse(function(o){
   }
 })();
 
-// ===== 任务006：山门漫画人物（3D立体）+ AI对话 =====
+// ===== 守门僧：主动迎客 + 引路向导（可走动，不僵立原地）=====
 (function buildComicMonk(){
   var gx=4.6,gz=24.0;
   var gy=0;try{gy=groundHeight(gx,gz);}catch(e){gy=0;}
@@ -1029,27 +1029,118 @@ scene.traverse(function(o){
   var avatar=createMonkAvatar();  // 与玩家同款3D人物，不加描边clone（否则静止描边与动画身体重叠成两人）
   avatar.traverse(function(c){if(c.isMesh)c.castShadow=true;});
   monk.add(avatar);
-  // 静态姿势：双手合十 + 微微低头（直接摆骨骼，不用动画驱动，五官稳定不飘）
+  var motion=new MonkMotion(avatar);
   var bones={};avatar.traverse(function(o){if(o.isBone)bones[o.name]=o;});
-  if(bones.upperarmL)bones.upperarmL.rotation.set(.9,0,.9);
-  if(bones.upperarmR)bones.upperarmR.rotation.set(.9,0,-.9);
-  if(bones.forearmL)bones.forearmL.rotation.set(.9,0,.6);
-  if(bones.forearmR)bones.forearmR.rotation.set(.9,0,-.6);
-  if(bones.head)bones.head.rotation.x=.12;
-  if(bones.spine)bones.spine.rotation.x=.04;
-  // 头顶漫画标题牌
-  function titleSprite(text){
-    var c=document.createElement('canvas');c.width=384;c.height=96;
-    var x=c.getContext('2d');x.fillStyle='rgba(246,237,216,.94)';x.fillRect(0,0,384,96);
+  // 合十迎客姿态：每帧在 motion.update 之后覆盖（sample 每帧 reset）
+  function palmPose(){
+    if(bones.upperarmL)bones.upperarmL.rotation.set(.9,0,.9);
+    if(bones.upperarmR)bones.upperarmR.rotation.set(.9,0,-.9);
+    if(bones.forearmL)bones.forearmL.rotation.set(.9,0,.6);
+    if(bones.forearmR)bones.forearmR.rotation.set(.9,0,-.6);
+  }
+  // 头顶漫画标题牌（可换字：守门僧 ↔ 引路僧）
+  var plateC=document.createElement('canvas');plateC.width=384;plateC.height=96;
+  var plateTex=new THREE.CanvasTexture(plateC);plateTex.colorSpace=THREE.SRGBColorSpace;
+  var plate=new THREE.Sprite(new THREE.SpriteMaterial({map:plateTex,transparent:true,depthWrite:false}));
+  plate.scale.set(1.9,.48,1);plate.position.set(0,2.18,0);monk.add(plate);
+  function drawPlate(t){
+    var x=plateC.getContext('2d');x.clearRect(0,0,384,96);
+    x.fillStyle='rgba(246,237,216,.94)';x.fillRect(0,0,384,96);
     x.strokeStyle='#8f3628';x.lineWidth=3;x.strokeRect(3,3,378,90);
     x.font='bold 42px "STKaiti","KaiTi",serif';x.textAlign='center';x.textBaseline='middle';
-    x.fillStyle='#5a2a12';x.fillText(text,192,50);
-    var t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
-    var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));
-    sp.scale.set(1.9,.48,1);sp.position.set(0,2.18,0);return sp;
+    x.fillStyle='#5a2a12';x.fillText(t,192,50);
+    plateTex.needsUpdate=true;
   }
-  var plate=titleSprite('守 门 僧');monk.add(plate);
+  drawPlate('守 门 僧');
+  function setPlate(t){drawPlate(t);}
   window.__comicMonk=monk;  // 供点击检测
+  // ===== 引路状态机：post（岗上）→ approach（迎上）→ greet（问询）→ guide（随行）/ return（回岗）=====
+  var FOLLOW=3.2, GREET_D=2.2, APPROACH_D=7.0, LEAVE_D=16.0;
+  var guide={state:'post',follow:false,cooldown:0,lastMove:{ok:false},t:0};
+  var trail=[];
+  // 朝目标点走去（带障碍绕行）；到达返回 true
+  function monkWalkToward(tx,tz,dt){
+    var dx=tx-monk.position.x,dz=tz-monk.position.z,d=Math.hypot(dx,dz);
+    if(d<0.12)return true;
+    var base=Math.atan2(dz,dx),spd=Math.min(0.9,0.6+d*2.5);
+    var angles=[0,.4,-.4,.8,-.8,1.2,-1.2,1.7,-1.7];
+    for(var i=0;i<angles.length;i++){
+      var a=base+angles[i],vx=Math.cos(a),vz=Math.sin(a),ok=true;
+      for(var q=.2;q<=.6;q+=.2){if(!canStand(monk.position.x+vx*q,monk.position.z+vz*q)){ok=false;break;}}
+      if(!ok)continue;
+      var step=Math.min(spd*dt,.11),nx=monk.position.x+vx*step,nz=monk.position.z+vz*step;
+      if(canStand(nx,nz)){
+        monk.position.x=nx;monk.position.z=nz;
+        monk.position.y=groundHeight(nx,nz);
+        monk.rotation.y=Math.atan2(-vx,-vz);
+        return false;
+      }
+    }
+    return false;
+  }
+  function facePlayer(){
+    var dx=player.position.x-monk.position.x,dz=player.position.z-monk.position.z;
+    monk.rotation.y=Math.atan2(-dx,-dz);
+  }
+  function startGuide(){guide.follow=true;guide.state='guide';trail=[];guide.lastMove={ok:false};setPlate('引 路 僧');}
+  function stopGuide(){guide.follow=false;guide.state='return';guide.cooldown=90;setPlate('守 门 僧');}
+  function tick(dt,elapsed){
+    var px=player.position.x,pz=player.position.z;
+    var dx=px-monk.position.x,dz=pz-monk.position.z,dist=Math.hypot(dx,dz);
+    guide.cooldown=Math.max(0,guide.cooldown-dt);
+    if(guide.state==='post'){
+      motion.update(dt,{speed:0,time:elapsed});palmPose();
+      if(bones.head)bones.head.rotation.y=Math.sin(elapsed*.4)*.12;
+      monk.rotation.y=Math.PI;   // 面向来客(+Z)
+      if(!guide.follow&&dist<APPROACH_D&&guide.cooldown===0)guide.state='approach';
+      return;
+    }
+    if(guide.state==='approach'){
+      var arrived=dist<=GREET_D?true:monkWalkToward(px,pz,dt);
+      motion.update(dt,{speed:arrived?0:0.85,time:elapsed});
+      if(arrived){
+        facePlayer();palmPose();motion.greet();
+        guide.state='greet';openGreet();
+      }
+      return;
+    }
+    if(guide.state==='greet'){
+      motion.update(dt,{speed:0,time:elapsed});palmPose();facePlayer();
+      if(dist>GREET_D+1.4){guide.state='return';guide.cooldown=60;}
+      return;
+    }
+    if(guide.state==='guide'){
+      if(!guide.follow){guide.state='return';return;}
+      // 记录轨迹（只存移动，静止不推，避免追到身上）
+      var moved=!guide.lastMove.ok||Math.hypot(px-guide.lastMove.x,pz-guide.lastMove.z)>0.08;
+      if(moved){trail.push({x:px,z:pz});if(trail.length>240)trail.shift();guide.lastMove={x:px,z:pz,ok:true};}
+      // 目标 = 沿来路退 FOLLOW 米；轨迹不足时退到玩家身后
+      var tx=px,tz=pz,acc=0;
+      if(trail.length>=2){
+        for(var i=trail.length-1;i>0;i--){
+          var sx=trail[i].x-trail[i-1].x,sz=trail[i].z-trail[i-1].z,seg=Math.hypot(sx,sz);
+          if(acc+seg>=FOLLOW){var need=FOLLOW-acc,f=seg>0?need/seg:0;tx=trail[i].x-sx*f;tz=trail[i].z-sz*f;break;}
+          acc+=seg;tx=trail[i-1].x;tz=trail[i-1].z;
+        }
+      }else{
+        var ry=player.rotation.y||0;
+        tx=px+Math.sin(ry)*FOLLOW;tz=pz+Math.cos(ry)*FOLLOW;
+      }
+      var tdist=Math.hypot(tx-monk.position.x,tz-monk.position.z);
+      var walking=tdist>0.25&&!monkWalkToward(tx,tz,dt);
+      motion.update(dt,{speed:walking?0.85:0,time:elapsed});
+      if(tdist<=0.25){facePlayer();palmPose();}
+      return;
+    }
+    if(guide.state==='return'){
+      var back=monkWalkToward(gx,gz,dt);
+      motion.update(dt,{speed:back?0:0.85,time:elapsed});
+      if(back){monk.rotation.y=Math.PI;guide.state='post';}
+      return;
+    }
+  }
+  window.__gateMonkTick=tick;
+  window.__gateMonk={monk:monk,get state(){return guide.state},get following(){return guide.follow},post:function(){return [gx,gz]}};
 
   // 云 SDK（免密钥）
   var cloud=null,aiModel=null,aiReady=false;
@@ -1127,15 +1218,36 @@ scene.traverse(function(o){
   if(input)input.addEventListener('keydown',function(e){if(e.key==='Enter')send.click();});
   var cb=document.querySelector('[data-comic-close]');if(cb)cb.addEventListener('click',closeDlg);
 
-  // 首次靠近自动弹一次；之后仅点击守门僧才弹
-  var autoDone=!!storage.get('comic_auto_done');
-  setTimeout(function(){
-    setInterval(function(){
-      var dx=player.position.x-gx,dz=player.position.z-gz,d2=dx*dx+dz*dz;
-      if(d2<11&&!autoDone){autoDone=true;storage.set('comic_auto_done',1);openDlg();}
-    },400);
-  },2500);
-  // 点击守门僧（capture阶段，独立于地面点击）
+  // 引导询问按钮（挂在对话框里，走近时显示）
+  var guideRow=document.createElement('div');
+  guideRow.id='comic-guide-row';
+  guideRow.style.cssText='display:flex;gap:8px;padding:8px 12px 12px;';
+  var yesBtn=document.createElement('button');yesBtn.type='button';yesBtn.id='comic-guide-yes';yesBtn.textContent='劳烦引路';
+  var noBtn=document.createElement('button');noBtn.type='button';noBtn.id='comic-guide-no';noBtn.textContent='不必了，我自己走';
+  yesBtn.style.cssText='flex:1;padding:8px 0;border-radius:8px;border:1px solid #8f3628;background:#8f3628;color:#f6edd8;font-size:13px;cursor:pointer;';
+  noBtn.style.cssText='flex:1;padding:8px 0;border-radius:8px;border:1px solid #c9bda0;background:transparent;color:#5a2a12;font-size:13px;cursor:pointer;';
+  guideRow.appendChild(yesBtn);guideRow.appendChild(noBtn);guideRow.hidden=true;
+  var inputRow=document.getElementById('comic-input-row');
+  if(inputRow&&inputRow.parentNode)inputRow.parentNode.insertBefore(guideRow,inputRow.nextSibling);
+  else dlg.appendChild(guideRow);
+  function openGreet(){
+    openDlg();                    // 首次气泡「施主，从何而来？」
+    bubble('可需要小僧引路，带你走走这无量寺？','comic-meta');
+    guideRow.hidden=false;
+  }
+  function hideGuideRow(){guideRow.hidden=true;}
+  yesBtn.addEventListener('click',function(){hideGuideRow();startGuide();closeDlg();toast('守门僧随你同行 · 停下即止，不会跟得太近');});
+  noBtn.addEventListener('click',function(){hideGuideRow();stopGuide();closeDlg();toast('守门僧合十退下 · 若需引路，回山门唤他一声');});
+
+  // 随行中：右下角浮动「请守门僧回」按钮
+  var stopBtn=document.createElement('button');stopBtn.id='guide-stop';
+  stopBtn.type='button';stopBtn.textContent='请守门僧回';
+  stopBtn.style.cssText='position:fixed;right:16px;bottom:'+(window.IS_MOBILE?150:170)+'px;padding:8px 14px;border-radius:999px;border:1px solid rgba(214,190,140,.5);background:rgba(26,22,17,.72);color:#f4ecd8;font-size:12.5px;letter-spacing:.05em;cursor:pointer;z-index:65;display:none;backdrop-filter:blur(4px);';
+  document.body.appendChild(stopBtn);
+  stopBtn.addEventListener('click',function(){stopBtn.style.display='none';stopGuide();toast('守门僧已回山门 · 有需要再唤他');});
+  setInterval(function(){stopBtn.style.display=guide.follow?'block':'none';},500);
+
+  // 点击守门僧（capture阶段，独立于地面点击）：靠近即可搭话
   var rc=new THREE.Raycaster(),pv=new THREE.Vector2();
   document.addEventListener('click',function(e){
     if(dlg.hidden===false)return;
@@ -4657,6 +4769,7 @@ function frame(now){
   updateBirds(dt,elapsed);
   updateFish(dt,elapsed);
   updateMonks(dt,elapsed);
+  if(window.__gateMonkTick)window.__gateMonkTick(dt,elapsed);   // 守门僧：迎客/引路/随行
   // ===== 多人同步：上报本地玩家 + 插值远程玩家 =====
   if(mp && mp.connected){
     mp.report(player.position.x,player.position.z,player.rotation.y,
