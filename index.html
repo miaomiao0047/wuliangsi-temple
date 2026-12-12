@@ -3959,6 +3959,8 @@ monkMotion.onStep=function(force,alternate){
 let moveTarget=null,action=null,actionStart=0;
 // 自动上香状态机：走向香炉 → 自动拜三拜（独立于 dialog 限制运行）
 var autoIncense=null;
+// 自动跪拜状态机：点一次跪拜 → 连拜三次 → 自动起身
+var autoBow=null;   // {t, count, fired}
 // 自动上香绕行：直线优先，被挡时按偏角试探可走方向，记住绕行侧避免左右摇摆
 var walkState={bias:0},walkStuck=0;   // 普通点击走路的绕行状态与卡住计数
 function autoWalkStep(s,dx,dz,dt){
@@ -4915,6 +4917,20 @@ function frame(now){
   updateSmoke(dt);
   updatePracticeProps();
   if(action==='greet'&&elapsed-actionStart>3.4)action=null;
+  // 自动三拜：每拜跪下2.6秒+起身1.9秒，三拜后自动站起
+  if(autoBow){
+    autoBow.t+=dt;
+    var DOWN=2.6,UP=1.9,PER=DOWN+UP;
+    var phase=autoBow.t%PER;
+    if(phase<DOWN){if(autoBow.fired!==autoBow.count){autoBow.fired=autoBow.count;action='bow';bumpCount('bow');
+        if(inMainHall()&&chanProg.unlocked<CHAN_LAST){chanProg.bow++;saveChanProg();autoUnlockChan();}
+        if(soundEnabled&&effectsEnabled)templeAudio.deepBell();}}
+    else{action=null;}
+    if(autoBow.t>=PER*(autoBow.count+1)){
+      autoBow.count++;action=null;
+      if(autoBow.count>=3){autoBow=null;updateBow(false);toast('三拜已毕，愿你心安。');}
+    }
+  }
   desiredFocus.copy(player.position).add(new THREE.Vector3(stupaCinematic?stupaFocusX:0,stupaCinematic?stupaFocusH:FOCUS_H,stupaCinematic?stupaFocusZ:0));cameraFocus.lerp(desiredFocus,1-Math.exp(-dt*12));   // 移动端焦点紧跟人物；绕塔全景时移向寺院上空
   // 相机避障：射线检测真实建筑，遇高墙/建筑才拉近，保证缩放不穿墙、始终能看到自己
   var camSX=Math.sin(yaw),camSZ=Math.cos(yaw),camSafe=distance;
@@ -5122,7 +5138,7 @@ $('chan-next').addEventListener('click',function(){nextChanEp();renderChanGrid()
 
 function greet(){bumpCount('greet');if(meditationActive)stopMeditation(false);moveTarget=null;action='greet';actionStart=elapsed;monkMotion?.greet();updateBow(false);$('greet-button').classList.remove('pulse');void $('greet-button').offsetWidth;$('greet-button').classList.add('pulse');toast('合掌行礼。愿你今日，平安自在。');bell();}
 function updateBow(active){if($('bow-button').getAttribute('aria-pressed')!==String(active))$('bow-button').setAttribute('aria-pressed',String(active));}
-function bow(){if(meditationActive)stopMeditation(false);moveTarget=null;if(action==='bow'){action=null;updateBow(false);toast('起身，心中仍有清净。');}else{bumpCount('bow');if(inMainHall()&&chanProg.unlocked<CHAN_LAST){chanProg.bow++;saveChanProg();autoUnlockChan();}action='bow';actionStart=elapsed;updateBow(true);toast('跪拜。一磕头，放下心中纷扰。');if(soundEnabled&&effectsEnabled){ensureAudio();templeAudio.deepBell();}}}
+function bow(){if(meditationActive)stopMeditation(false);if(autoBow)return;if(autoIncense)return;moveTarget=null;autoBow={t:0,count:0,fired:-1};updateBow(true);toast('三拜 · 一磕头，放下心中纷扰。');if(soundEnabled&&effectsEnabled){ensureAudio();templeAudio.deepBell();}}
 $('greet-button').addEventListener('click',greet);$('bow-button').addEventListener('click',bow);
 let practice=null,autoWoodTimer;
 let woodCount=storage.get('woodCount',0),beadsCount=storage.get('beadsCount',0),beadRotation=0;
